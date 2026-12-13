@@ -9,18 +9,18 @@
     <meta name="theme-color" content="#0c2427">
     <link rel="icon" href="v3/marca.svg" type="image/svg+xml">
     <link rel="preload" href="SUBPRODUCTOS/POSTAL DEL LAGO QUE ERAMOS Lateral 1 copia.jpg" as="image">
-    <link rel="stylesheet" href="v3/viaje.css">
-    <script defer src="js/sabana.js"></script>
-    <script defer src="js/archivos.js"></script>
-    <script defer src="js/cuenca.js"></script>
-    <script defer src="js/relieve.js"></script>
-    <script defer src="js/sonido.js"></script>
-    <script defer src="js/atlas.js"></script>
-    <script defer src="js/optica.js"></script>
-    <script defer src="js/superficie.js"></script>
-    <script defer src="js/tequendama.js"></script>
-    <script defer src="js/globo.js"></script>
-    <script defer src="js/viaje.js"></script>
+    <link rel="stylesheet" href="v3/viaje.css?v=3.1">
+    <script defer src="js/sabana.js?v=3.1"></script>
+    <script defer src="js/archivos.js?v=3.1"></script>
+    <script defer src="js/cuenca.js?v=3.1"></script>
+    <script defer src="js/relieve.js?v=3.1"></script>
+    <script defer src="js/sonido.js?v=3.1"></script>
+    <script defer src="js/atlas.js?v=3.1"></script>
+    <script defer src="js/optica.js?v=3.1"></script>
+    <script defer src="js/superficie.js?v=3.1"></script>
+    <script defer src="js/tequendama.js?v=3.1"></script>
+    <script defer src="js/globo.js?v=3.1"></script>
+    <script defer src="js/viaje.js?v=3.1"></script>
 </head>
 <body>
     <section id="intro" aria-labelledby="title">
@@ -51,7 +51,12 @@
         <canvas id="atlas" tabindex="0" aria-label="Atlas de la Sabana. Arrastra o usa las flechas para desplazarte. Usa más y menos para acercar y alejar."></canvas>
         <div id="shade"></div>
         <div id="comparison" hidden>
-            <div class="compare-captions"><span id="leftCaption"></span><span id="rightCaption"></span></div>
+            <div class="compare-captions"><span id="leftCaption"></span><select id="rightCaption" aria-label="Mapa de la derecha">
+                <option value="1816">Plano de 1791</option>
+                <option value="1938">Plano de 1938</option>
+                <option value="1985">Huella de 1985</option>
+                <option value="2015">Huella de 2015</option>
+            </select></div>
             <div class="divider"><i data-icon="split"></i></div>
             <input id="split" aria-label="División entre mapas" type="range" min="6" max="94" value="50">
         </div>

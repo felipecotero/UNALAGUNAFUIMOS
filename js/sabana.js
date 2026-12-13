@@ -88,7 +88,7 @@ const Sabana = (() => {
         1938: { file: 'data/planos/plano_1938.webp', rect: [-74.112902, 4.562806, -74.034821, 4.677885],
                 credit: 'Plano aerotopográfico de Bogotá, Instituto Geográfico Militar, 1938. Wikimedia Commons, dominio público.' }
     };
-    const ORTHOS = [1998, 2007, 2009, 2014, 2017];
+    const ORTHOS = [1998, 2004, 2007, 2009, 2010, 2014, 2015, 2017];
     const CATASTRO = 'https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/imagenes/';
     const MUISCA = [
         ['Bacatá (Funza), sede del Zipa', 4.716, -74.211], ['Teusaquillo', 4.5975, -74.0690], ['Suba', 4.742, -74.083],

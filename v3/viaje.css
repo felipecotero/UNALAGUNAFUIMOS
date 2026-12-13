@@ -74,7 +74,7 @@ h1 em { color:#e8f3e8; font-weight:400; letter-spacing:-.055em; }
 #backCover span { font:normal clamp(18px,1.85vw,30px)/1 var(--serif); letter-spacing:-.04em; }
 .utilities,#tabs,.playback,.guide-actions,.row,.seg { display:flex; align-items:center; gap:8px; }
 .utilities { justify-self:end; }
-.circle,#tabs,#mapControls,#walkpad button,#restore,.soft,#probe,#notification,#sourceLine,.compare-captions span {
+.circle,#tabs,#mapControls,#walkpad button,#restore,.soft,#probe,#notification,#sourceLine,.compare-captions span,#rightCaption {
     border:1px solid var(--line); background:rgba(9,30,32,.82); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
     box-shadow:0 3px 18px #0718181a;
 }
@@ -138,7 +138,11 @@ h1 em { color:#e8f3e8; font-weight:400; letter-spacing:-.055em; }
 body:has(#notification:not([hidden])) #probe { display:none; }
 #comparison { pointer-events:none; z-index:1; --split:50%; }
 .compare-captions { position:absolute; top:var(--navigation); left:var(--pad); right:var(--pad); display:flex; justify-content:space-between; }
-.compare-captions span { display:block; border-radius:24px; padding:6px 13px; font-size:13px; }
+ .compare-captions span,#rightCaption { display:flex; align-items:center; border-radius:24px; padding:7px 13px; font-size:13px; }
+#rightCaption { pointer-events:auto; font-family:inherit; color:var(--gold); min-height:40px; cursor:pointer; border-color:#ffda9ca6; }
+#rightCaption option { color:var(--ink); background:var(--dark); }
+.compare-captions { z-index:2; }
+#comparison:has(#rightCaption:focus-visible) .divider i { outline:0; }
 .divider { position:absolute; left:var(--split); top:0; bottom:0; width:2px; background:#fff3cd; box-shadow:0 0 8px #051e2480; }
 .divider i,#split { position:absolute; left:50%; top:calc(50% - var(--guideHeight,200px) * .25); width:48px; height:48px; transform:translate(-50%,-50%); border-radius:50%; }
 .divider i { background:var(--gold); color:var(--dark); display:grid; place-items:center; }
@@ -292,6 +296,7 @@ dialog ul { padding-left:17px; }
     #steps::before { top:13px; }
     #steps button::before { height:9px; width:9px; }
     #panel,#story { top:auto; bottom:calc(var(--safe) + 12px); left:10px; right:10px; width:auto; max-height:min(58dvh,calc(100% - var(--navigation) - var(--safe) - 20px)); }
+    #panel:has(#tab-agua:not([hidden])) { max-height:43dvh; }
     #panel .scroll { padding:14px 18px 20px; }
     #panel .panel-head { padding:8px 10px 7px 18px; }
     #panel h2,#story h2 { font-size:24px; }

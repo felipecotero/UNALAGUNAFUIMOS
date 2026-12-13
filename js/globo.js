@@ -144,7 +144,7 @@ const LagunaGlobe = (() => {
             const height = LagunaTerrain.height(DEM,Flood.dem,lon,lat);
             return height === undefined ? undefined : height + terrainOffset;
         };
-        let active = false, failed = false, ticket = 0, airborne = false, walking = false;
+        let active = false, failed = false, ticket = 0, airborne = false, landing = false, walking = false;
         let lastLevel = null, lastTime, quality, qualityPick, lastHeading;
         const keys = new Set();
         const baseMap = viewer.imageryLayers.addImageryProvider(LagunaTerrain.imagery(C,DEM,Flood.dem));
@@ -255,8 +255,16 @@ const LagunaGlobe = (() => {
             keys.clear();
             mode(yes);
         }
+        function cancelLanding() {
+            if (landing || airborne) {
+                const inFlight = airborne;
+                stop();
+                if (inFlight) setWalk(false);
+            }
+        }
         function stop() {
             ticket++;
+            landing = false;
             camera.cancelFlight();
             airborne = false;
             keys.clear();
@@ -270,7 +278,9 @@ const LagunaGlobe = (() => {
             const aspect = canvas.clientWidth / Math.max(1,canvas.clientHeight);
             const plan = span < 14;
             const pitch = plan ? 87 : span > 54 ? 37 : span > 27 ? 65 : 72;
-            const spanM = span * 1000 * (aspect < 0.8 ? 0.67 : 1);
+            // En vertical el ángulo del campo visual de Cesium se aplica a la altura.
+            // Conserva el ancho de la Sabana, incluso al girar el teléfono.
+            const spanM = span * 1000 * (aspect < 0.8 ? Math.min(1.65, (span > 54 ? 0.56 : 0.71) / aspect) : 1);
             const distance = spanM * (plan ? 1.23 : 0.94) * Math.max(1, Math.min(1.68,aspect * 0.86));
             const h = 2600 + terrainOffset + Math.sin(toRad(pitch)) * distance;
             const south = distance * Math.cos(toRad(pitch)) / 110900;
@@ -305,8 +315,10 @@ const LagunaGlobe = (() => {
         async function walk(lon,lat,heading) {
             stop();
             const id = ticket;
+            landing = true;
             const ground = await groundHeight(lon,lat);
             if (id !== ticket || !active) return;
+            landing = false;
             setWalk(true); airborne = true;
             const end = () => { if (id === ticket) airborne = false; };
             camera.flyTo({
@@ -338,9 +350,12 @@ const LagunaGlobe = (() => {
         function zoom(factor) {
             if (walking) return orbit();
             camera.cancelFlight();
-            const h = Math.max(20,camera.positionCartographic.height - 2600);
+            const c = camera.positionCartographic;
+            const terrain = globe.getHeight(c) ?? heightAt(toDeg(c.longitude),toDeg(c.latitude)) ?? 2600;
+            const surface = Flood.isWet(toDeg(c.longitude),toDeg(c.latitude)) ? Math.max(terrain,state.level+terrainOffset) : terrain;
+            const h = Math.max(1.25,c.height-surface);
             if (factor > 1) camera.zoomIn(h * (1 - 1/factor));
-            else camera.zoomOut(h * (1/factor - 1));
+            else camera.zoomOut(Math.min(Math.max(0,controller.maximumZoomDistance - c.height),Math.max(25,h) * (1/factor - 1)));
         }
         function north() {
             camera.flyTo({destination:C.Cartesian3.clone(camera.positionWC),
@@ -395,7 +410,7 @@ const LagunaGlobe = (() => {
         let pending;
         handler.setInputAction(e => {pending = e.endPosition;},Type.MOUSE_MOVE);
         listen(canvas,'mouseleave',() => {pending = null; probe();});
-        listen(canvas,'pointerdown',() => {interrupt(); if (airborne) {stop();setWalk(false);} });
+        listen(canvas,'pointerdown',interrupt);
         listen(canvas,'wheel',() => interrupt());
         scene.postRender.addEventListener(() => {
             if (pending) {
@@ -431,7 +446,7 @@ const LagunaGlobe = (() => {
             if (viewer.isDestroyed()) return;
             stop(); events.abort(); handler.destroy(); viewer.destroy();
         }
-        return {go,zoom,north,land,walk,orbit,stop,refresh,syncLevel,setActive,sound,destroy,falls,
+        return {go,zoom,north,land,walk,orbit,stop,cancelLanding,refresh,syncLevel,setActive,sound,destroy,falls,
             overviewDuringFalls(frame){go(frame,false,true);},
             get walking(){return walking;}, get local(){return local;}};
     }

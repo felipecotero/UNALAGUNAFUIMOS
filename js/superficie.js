@@ -3,7 +3,19 @@
 // Capas georreferenciadas y material de la superficie en Cesium.
 const LagunaSurface = (() => {
     const { DEM, PLANS, LAKE_CENTER, STOPS, CATASTRO, layerFor } = Sabana;
-    const TERRAIN_SHADER = `
+    // Cesium 1.117 omite todo el material si encuentra “slope” o “normalEC”
+    // en la fuente y el proveedor no pidió normales de vértice.
+    function terrainSource(provider) {
+        const direct = provider.requestVertexNormals && provider.hasVertexNormals;
+        const lighting = direct ? 'float tilt = materialInput.slope; float shade = 1.0;' : `
+            vec3 pos = materialInput.positionToEyeEC;
+            vec3 face = cross(dFdx(pos), dFdy(pos));
+            vec3 up = mat3(czm_view) * normalize(absolute * vec3(1.0, 1.0, 1.0067395));
+            face /= max(length(face), 1e-12);
+            if (dot(face,up) < 0.0) face = -face;
+            float tilt = acos(clamp(dot(face,up), 0.0, 1.0));
+            float shade = clamp(1.0 + 0.88 * dot(face-up, czm_sunDirectionEC), 0.51, 1.33);`;
+        return `
         uniform float u_mode;           // 0 = superposición, 1 = ancestral
         uniform float u_offset;         // altura elipsoidal - msnm
         uniform float u_lake;           // nivel de la laguna (msnm)
@@ -38,8 +50,9 @@ const LagunaSurface = (() => {
         czm_material czm_getMaterial(czm_materialInput materialInput) {
             czm_material m = czm_getDefaultMaterial(materialInput);
             float h = materialInput.height - u_offset;
-            float slope = materialInput.slope;                 // radianes
-            vec3 world = (czm_inverseView * vec4(-materialInput.positionToEyeEC, 1.0)).xyz - u_origin;
+            vec3 absolute = (czm_inverseView * vec4(-materialInput.positionToEyeEC, 1.0)).xyz;
+            vec3 world = absolute - u_origin;
+            ${lighting}
             float nBig = fbm3(world / 3500.0);                 // manchas de paisaje
             float nMid = fbm3(world / 600.0 + 7.3);            // bosquetes, claros
             float nFine = vnoise3(world / 70.0);            // textura fina
@@ -50,12 +63,12 @@ const LagunaSurface = (() => {
                 // Llano: pastizales y juncales, más húmedo cerca del nivel del agua
                 vec3 prado = mix(vec3(0.36, 0.47, 0.26), vec3(0.55, 0.56, 0.28), 0.5 + 0.5 * nBig);
                 vec3 humedal = mix(vec3(0.24, 0.38, 0.26), vec3(0.14, 0.30, 0.25), 0.5 + 0.5 * nMid);
-                float wet = (1.0 - smoothstep(u_lake + 5.0, u_lake + 45.0, h)) * (1.0 - smoothstep(0.03, 0.12, slope));
+                float wet = (1.0 - smoothstep(u_lake + 5.0, u_lake + 45.0, h)) * (1.0 - smoothstep(0.03, 0.12, tilt));
                 wet = max(wet, smoothstep(0.35, 0.6, nMid) * (1.0 - smoothstep(2560.0, 2620.0, h)) * 0.8);
                 col = mix(prado, humedal, wet);
                 // Bosque andino (robles, encenillos, alisos): laderas y bosquetes del llano
                 vec3 bosque = mix(vec3(0.10, 0.22, 0.19), vec3(0.27, 0.39, 0.22), 0.5 + 0.5 * nMid);
-                float forest = smoothstep(0.03, 0.14, slope) + smoothstep(0.25, 0.5, nMid) * 0.7;
+                float forest = smoothstep(0.03, 0.14, tilt) + smoothstep(0.25, 0.5, nMid) * 0.7;
                 forest *= 1.0 - smoothstep(3150.0, 3350.0, h + nBig * 80.0);
                 col = mix(col, bosque, clamp(forest, 0.0, 1.0) * (1.0 - wet * 0.7));
                 // Subpáramo y páramo (pajonales dorados con frailejones)
@@ -64,14 +77,14 @@ const LagunaSurface = (() => {
                 col = mix(col, paramo, par);
                 // Roca desnuda en escarpes
                 vec3 roca = mix(vec3(0.28, 0.27, 0.24), vec3(0.38, 0.36, 0.32), 0.5 + 0.5 * nFine);
-                col = mix(col, roca, smoothstep(0.72, 1.0, slope + nMid * 0.08) * 0.85);
+                col = mix(col, roca, smoothstep(0.72, 1.0, tilt + nMid * 0.08) * 0.85);
                 col *= 0.93 + 0.14 * (0.5 + 0.5 * nFine);
                 alpha = 1.0;
             }
 
             // Bogotá en el tiempo: la huella urbana aparece o desaparece según el año
             if (u_timeline > 0.5) {
-                vec3 wAbs = world + u_origin;
+                vec3 wAbs = absolute;
                 float lon = degrees(atan(wAbs.y, wAbs.x));
                 float lat = degrees(atan(wAbs.z, length(wAbs.xy) * (1.0 - 0.00669438)));
                 bool inPlan = lon > u_planRect.x && lon < u_planRect.z && lat > u_planRect.y && lat < u_planRect.w;
@@ -95,8 +108,8 @@ const LagunaSurface = (() => {
             }
 
             // Casquetes glaciares
-            float snowEdge = u_snowLine + nBig * 90.0 + nFine * 15.0 - (1.0 - smoothstep(0.0, 0.5, slope)) * 40.0;
-            float snow = smoothstep(snowEdge - 25.0, snowEdge + 25.0, h) * (1.0 - smoothstep(0.85, 1.1, slope));
+            float snowEdge = u_snowLine + nBig * 90.0 + nFine * 15.0 - (1.0 - smoothstep(0.0, 0.5, tilt)) * 40.0;
+            float snow = smoothstep(snowEdge - 25.0, snowEdge + 25.0, h) * (1.0 - smoothstep(0.85, 1.1, tilt));
             col = mix(col, vec3(0.93, 0.95, 0.98) * (0.94 + 0.06 * nFine), snow);
             alpha = max(alpha, snow);
 
@@ -109,10 +122,11 @@ const LagunaSurface = (() => {
                 col = mix(col, u_contourColor.rgb, line * u_contourColor.a);
                 alpha = max(alpha, line * u_contourColor.a);
             }
-            m.diffuse = col;
+            m.diffuse = col * shade;
             m.alpha = alpha;
             return m;
         }`;
+    }
 
     function create({Cesium: C, state, viewer, terrainOffset, satellite, baseMap, toast, caption, timeout}) {
         const { scene, imageryLayers } = viewer;
@@ -128,14 +142,13 @@ const LagunaSurface = (() => {
                     u_planRect: rect, u_contourColor: new C.Color(1,1,1,1),
                     u_origin: C.Cartesian3.fromDegrees(LAKE_CENTER.lon, LAKE_CENTER.lat)
                 },
-                // Los terrenos que no incluyen normales obtienen la pendiente
-                // a partir de las dos derivadas de posición en pantalla.
-                source: viewer.terrainProvider.hasVertexNormals ? TERRAIN_SHADER : TERRAIN_SHADER.replace(
-                    'float slope = materialInput.slope;',
-                    `vec3 face = normalize(cross(dFdx(materialInput.positionToEyeEC), dFdy(materialInput.positionToEyeEC)));
-                    float slope = acos(clamp(abs(dot(face, normalize(materialInput.normalEC))), 0.0, 1.0));`
-                )
-            }, translucent:false
+                source: terrainSource(viewer.terrainProvider)
+            },
+            translucent:false,
+            // Cada píxel codifica un año entero. Interpolar dos códigos
+            // inventaría fechas en los bordes de la huella.
+            minificationFilter:C.TextureMinificationFilter.NEAREST,
+            magnificationFilter:C.TextureMagnificationFilter.NEAREST
         });
         let currentKey = '', active = false;
         async function load(key, requested) {
@@ -148,7 +161,8 @@ const LagunaSurface = (() => {
                         rectangle: C.Rectangle.fromDegrees(...plan.rect), credit: plan.credit
                     })
                     : C.ArcGisMapServerImageryProvider.fromUrl(CATASTRO + 'Ortho' + requested.ortho + '/MapServer', {
-                        credit: 'Ortofoto ' + requested.ortho + ' · Catastro Bogotá'
+                        credit: 'Imagen ' + requested.ortho + ' · Catastro Bogotá',
+                        rectangle:C.Rectangle.fromDegrees(-74.35,4.37,-73.94,4.93), maximumLevel:18
                     }), 12000);
                 if (viewer.isDestroyed()) return;
                 entry.layer = imageryLayers.addImageryProvider(provider);
@@ -199,7 +213,7 @@ const LagunaSurface = (() => {
                 else if (plan && entry?.failed) note = 'Plano no disponible';
                 else if (info.urban) {
                     note = 'Ocre · Huella hasta ' + info.urban + ' · DLR';
-                    if (info.ortho && show) note += ' · Ortofoto ' + info.ortho;
+                    if (info.ortho && show) note += ' · Catastro ' + info.ortho;
                 } else if (info.recent) note = satellite?.show ? 'Imagen satelital · La fecha varía según la zona' : 'Mapa físico · Sin imagen reciente';
                 caption(note);
             }
@@ -211,5 +225,5 @@ const LagunaSurface = (() => {
             setLevel(h) { material.uniforms.u_lake = h; }
         };
     }
-    return {create};
+    return {create, terrainSource};
 })();

@@ -47,6 +47,8 @@
     document.body.classList.toggle('reduced',reducedMotion());
     let Flood, atlas, globe, loading3d = false, want3d = !preferAtlas, open = false, is3d = false;
     let timer, playing = false, frameId, tourTimer, returnTimer, sceneId = 0, performing = false;
+    const stopDuration = 14000;
+    let remaining = stopDuration, deadline = 0;
     let currentTab = '', toastTimer, probeTimer, lastFocus, walked = false, return3d = false;
     let viewport = {top:85,bottom:210};
     const insets = () => viewport;
@@ -105,7 +107,10 @@
     function updateLayout() {
         if (!open) return;
         const h = $('guide').offsetHeight;
-        const next = {top:$('toolbar').getBoundingClientRect().bottom+10,bottom:h || 70};
+        const bottomSheet = currentTab ? $('panel') : $('story');
+        const occupied = !bottomSheet.hidden && innerWidth <= 720 && innerHeight > 540
+            ? innerHeight - bottomSheet.getBoundingClientRect().top + 12 : 0;
+        const next = {top:$('toolbar').getBoundingClientRect().bottom+10,bottom:occupied || h || 70};
         $('explorer').style.setProperty('--guideHeight',(h || 66)+'px');
         if (next.top !== viewport.top || next.bottom !== viewport.bottom) {
             viewport = next;
@@ -113,7 +118,7 @@
         }
     }
     const observer = new ResizeObserver(updateLayout);
-    ['toolbar','guide'].forEach(id => observer.observe($(id)));
+    ['toolbar','guide','story','panel'].forEach(id => observer.observe($(id)));
     window.addEventListener('resize',updateLayout);
 
     function fillBar(el) {
@@ -157,6 +162,13 @@
         if (location.protocol === 'file:') button.hidden = true;
     }
     function activate(use3d) {
+        try { switchView(use3d); }
+        catch (error) {
+            if (!use3d) throw error;
+            fail(error);
+        }
+    }
+    function switchView(use3d) {
         cancelScene();
         if (is3d && !use3d) {globe.setActive(false); mode(false);}
         is3d = use3d && !!globe;
@@ -335,10 +347,12 @@
         let copy = d.text;
         if (!is3d && i === 6) copy = 'El ocre muestra la última huella disponible, de 2015. Vuelve a llenar la laguna sobre este relieve y busca tu barrio.';
         if (is3d && d.urban && state.year > 2015) copy = 'La huella urbana llega hasta 2015. Sobre ella puedes consultar las fotografías aéreas disponibles para esta fecha.';
+        if (state.compare) copy = 'Arrastra la división para comparar el mismo lugar. Elige otro mapa arriba a la derecha. Las alineaciones son aproximadas.';
         text('narrative',copy);
         $('action').innerHTML = icon(actions[i][0])+actions[i][1];
         $('previous').disabled = i===0;
         $('next').disabled = i===STOPS.length-1;
+        if (!playing) playLabel();
         $('steps').style.setProperty('--progress',i/(STOPS.length-1)*100+'%');
         Array.from($('steps').children).forEach((button,j) => {
             if (i===j) button.setAttribute('aria-current','step');
@@ -351,6 +365,7 @@
     function applyStop(index,keepWater = false) {
         const d = STOPS[index];
         state.stop = index;
+        remaining = stopDuration;
         state.year = d.urban || 1985;
         state.history = true; state.style = d.style;
         for (const k of ['sites','towns','rivers','fields']) state[k] = !!d[k];
@@ -373,31 +388,42 @@
         $('probe').hidden = true;
         audioScene();
     }
+    function playLabel() {
+        label($('play'),state.stop === STOPS.length-1 ? 'Repetir viaje'
+            : remaining < stopDuration ? 'Continuar viaje' : 'Reproducir viaje');
+    }
     function pause() {
+        if (playing) remaining = Math.max(200,deadline-performance.now());
         clearTimeout(tourTimer);
         playing = false;
         $('play').classList.remove('playing');
-        label($('play'),state.stop === STOPS.length-1 ? 'Repetir viaje' : 'Reproducir viaje');
+        playLabel();
     }
     function interrupt() {
-        if (!is3d) want3d = false;
+        if (is3d) globe.cancelLanding();
+        else want3d = false;
         pause();
         if (performing || frameId) cancelScene();
     }
     function schedule() {
         clearTimeout(tourTimer);
         if (!playing) return;
+        deadline = performance.now()+remaining;
         tourTimer = setTimeout(() => {
             if (!playing) return;
             if (state.stop >= STOPS.length-1) {pause();return;}
             travel(state.stop+1,true);
             if (state.stop === STOPS.length-1) {pause();return;}
             schedule();
-        },14000);
+        },remaining);
     }
     function play() {
         if (playing) {pause();return;}
-        travel(state.stop === STOPS.length-1 ? 0 : state.stop);
+        if (state.stop === STOPS.length-1) travel(0);
+        else {
+            cancelScene(); closePanel(); hideStory();
+            if (state.compare) endComparison(true);
+        }
         playing = true;
         $('play').classList.add('playing');
         label($('play'),'Pausar viaje');
@@ -499,8 +525,10 @@
         pressed($('compare'),state.compare);
         $('compare').querySelector('span').textContent = state.compare ? 'Cerrar comparación' : 'Comparar';
         const d = STOPS[state.stop];
-        text('leftCaption',d.urban ? Math.min(2015,state.year) : d.tick);
-        text('rightCaption','Huella de '+state.reference);
+        const left = d.plan || (d.urban ? Math.min(2015,state.year) : d.key === 'hoy' ? 2015 : null);
+        text('leftCaption',d.key === 'hoy' ? 'Huella de 2015' : d.urban ? left : d.tick);
+        for (const option of $('rightCaption').options) option.disabled = Number(option.value) === left;
+        $('rightCaption').value = state.reference;
         $('split').value = Math.round(state.split*100);
         $('comparison').style.setProperty('--split',state.split*100+'%');
         $('split').setAttribute('aria-valuetext',Math.round(state.split*100)+' % para el mapa de la izquierda');
@@ -509,7 +537,7 @@
         state.compare = false;
         comparisonUI();
         if (returnToView && return3d && globe) {want3d = true; activate(true);narrative();}
-        else atlas.refresh();
+        else { atlas.refresh(); narrative(); }
         return3d = false;
     }
     function compare() {
@@ -518,7 +546,8 @@
         return3d = is3d;
         if (is3d) activate(false);
         state.compare = true;state.split = 0.5;
-        state.reference = STOPS[state.stop].urban && state.year < 2015 || state.stop < 4 ? 2015 : 1985;
+        state.reference = state.stop === 2 ? 1938 : state.stop === 3 || state.stop === 6
+            || (STOPS[state.stop].urban && state.year >= 2015) ? 1985 : 2015;
         if (state.style === 'white') state.style = STOPS[state.stop].style;
         state.history = true;
         syncTools(); narrative(); comparisonUI(); atlas.refresh();
@@ -584,7 +613,7 @@
         all('[data-tab]').forEach(b => b.addEventListener('click',() => tool(b.dataset.tab,b)));
         click('closePanel',() => closePanel(true)); closePanel();
         click('closeStory',() => {
-            if (performing) cancelScene();
+            interrupt();
             hideStory();
             if (!walked) showGuide(true);
         });
@@ -645,6 +674,10 @@
         click('restore',() => {showGuide(true);$('collapse').focus({preventScroll:true});});
         click('action',focusAction);
         click('compare',compare);
+        $('rightCaption').addEventListener('change',e => {
+            state.reference = Number(e.target.value);
+            atlas.refresh();
+        });
         const split = value => {
             state.split = clamp(Math.round(value),6,94)/100;
             comparisonUI();atlas.refresh();

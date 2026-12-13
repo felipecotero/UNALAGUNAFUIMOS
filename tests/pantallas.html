@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Prueba de pantallas · La Laguna que Fuimos</title>
+    <style>
+        * { box-sizing:border-box; }
+        body { margin:0; background:#1c3235; color:#fff; font:15px/1.5 system-ui,sans-serif; }
+        header { height:58px; padding:8px; display:flex; gap:14px; justify-content:center; align-items:center; }
+        select { background:#08252b; color:#ffdb98; font:inherit; border:1px solid #507071; padding:6px; border-radius:10px; }
+        a {color:inherit;}
+        iframe { display:block; position:absolute; top:58px; left:50%; transform-origin:top center; transform:translateX(-50%) scale(var(--zoom)); border:none; }
+    </style>
+</head>
+<body>
+    <header>
+        <label>Vista
+            <select id="size">
+                <option value="390x844">390 × 844</option>
+                <option value="320x568">320 × 568</option>
+                <option value="360x740">360 × 740</option>
+                <option value="844x390">844 × 390</option>
+                <option value="768x1024">768 × 1024</option>
+                <option value="1366x768">1366 × 768</option>
+            </select>
+        </label>
+        <a href="../v3/">Abrir el viaje</a>
+    </header>
+    <iframe src="../v3/" title="La Laguna que Fuimos" allow="fullscreen"></iframe>
+    <script>
+        const size = document.getElementById('size');
+        const frame = document.querySelector('iframe');
+        function fit() {
+            const [width,height] = size.value.split('x').map(Number);
+            frame.width = width;
+            frame.height = height;
+            frame.style.setProperty('--zoom',Math.min(1,innerWidth / width, (innerHeight - 60) / height));
+        }
+        size.addEventListener('change',fit);
+        window.addEventListener('resize',fit);
+        fit();
+    </script>
+</body>
+</html>

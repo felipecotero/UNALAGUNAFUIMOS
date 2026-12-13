@@ -31,7 +31,7 @@ const LagunaAtlas = {
                 img.onload = refresh;
                 img.onerror = () => {
                     plans.set(id, null);
-                    if (active && layerFor(state).plan === id) toast('No se pudo abrir el plano histórico. El relieve sigue disponible.');
+                    if (active && (layerFor(state).plan === id || (state.compare && state.reference === id))) toast('No se pudo abrir el plano histórico. El relieve sigue disponible.');
                     refresh();
                 };
                 img.src = PLANS[id].file;
@@ -207,7 +207,7 @@ const LagunaAtlas = {
                     ctx.restore();
                 }
             }
-            if (state.rivers || reference) {
+            if (!layer.plan && (state.rivers || reference)) {
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
                 for (const river of RIVERS) {
@@ -264,15 +264,17 @@ const LagunaAtlas = {
             const layer = layerFor(state);
             hits = [];
             drawMap(layer);
-            if (state.compare) {
+            const right = state.compare && (PLANS[state.reference] ? {plan:state.reference} : {urban:state.reference});
+            if (right) {
                 ctx.save(); ctx.beginPath(); ctx.rect(width * state.split, 0, width, height); ctx.clip();
-                drawMap({urban: state.reference}, true);
+                drawMap(right, true);
                 ctx.restore();
             }
             labels(layer);
             let info = 'Mapa físico · Modelo de elevación de la Sabana';
             if (layer.plan) info = plans.get(layer.plan) === null ? 'Plano no disponible · Mapa físico' : PLANS[layer.plan].credit.split('. Wikimedia')[0];
-            if (layer.urban || (layer.recent && state.history && state.style !== 'white') || state.compare) {
+            if (right.plan && layer.plan) info = 'Planos de Santafé (1791, copia de 1816) y Bogotá (1938)';
+            if (layer.urban || (layer.recent && state.history && state.style !== 'white') || right.urban) {
                 const code = layer.urban || 2015;
                 if (urbanFailed) info = 'Huella urbana no disponible · Mapa físico';
                 else if (!codes) info = 'Cargando la huella urbana…';
