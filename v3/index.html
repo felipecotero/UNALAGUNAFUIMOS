@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <base href="../">
+    <title>La Laguna que Fuimos · Viaje sonoro por la Sabana de Bogotá</title>
+    <meta name="description" content="Viaja del antiguo lago de la Sabana a la Bogotá de hoy. Explora el relieve en 3D, cambia el nivel del agua y compara planos históricos mientras escuchas el territorio.">
+    <meta name="theme-color" content="#0c2427">
+    <link rel="icon" href="v3/marca.svg" type="image/svg+xml">
+    <link rel="preload" href="SUBPRODUCTOS/POSTAL DEL LAGO QUE ERAMOS Lateral 1 copia.jpg" as="image">
+    <link rel="stylesheet" href="v3/viaje.css">
+    <script defer src="js/sabana.js"></script>
+    <script defer src="js/archivos.js"></script>
+    <script defer src="js/cuenca.js"></script>
+    <script defer src="js/relieve.js"></script>
+    <script defer src="js/sonido.js"></script>
+    <script defer src="js/atlas.js"></script>
+    <script defer src="js/optica.js"></script>
+    <script defer src="js/superficie.js"></script>
+    <script defer src="js/tequendama.js"></script>
+    <script defer src="js/globo.js"></script>
+    <script defer src="js/viaje.js"></script>
+</head>
+<body>
+    <section id="intro" aria-labelledby="title">
+        <header class="cover-head">
+            <div class="project"><img src="v3/marca.svg" width="54" height="54" alt="">La ciudad<br>suena a agua</div>
+            <button class="about-link" data-info><i data-icon="info"></i> Sobre el viaje</button>
+        </header>
+        <div class="cover-copy">
+            <div class="eyebrow kicker">Sabana de Bogotá · Colombia</div>
+            <h1 id="title">La Laguna<br><em>que Fuimos</em></h1>
+            <p>¿Cómo sonaba la Sabana antes de que existiera Bogotá? Viaja del antiguo lago a la ciudad de hoy en siete paradas.</p>
+            <div class="enter-actions">
+                <button class="primary" id="enterSound" disabled><i data-icon="wave"></i> Entrar con sonido</button>
+                <button class="silent" id="enterSilent" disabled>Entrar en silencio <i data-icon="arrow"></i></button>
+            </div>
+            <div id="loadStatus" role="status">Preparando el relieve…</div>
+            <button id="retry" class="primary" hidden>Volver a intentar</button>
+            <noscript>Activa JavaScript para recorrer la laguna.</noscript>
+        </div>
+        <footer class="cover-foot">
+            <div><i data-icon="phones"></i> Mejor con audífonos</div>
+            <span>Viaje temporal interactivo <b>V.3</b></span>
+        </footer>
+    </section>
+
+    <main id="explorer" aria-label="Viaje por la Sabana de Bogotá" hidden>
+        <div id="cesiumContainer" hidden></div>
+        <canvas id="atlas" tabindex="0" aria-label="Atlas de la Sabana. Arrastra o usa las flechas para desplazarte. Usa más y menos para acercar y alejar."></canvas>
+        <div id="shade"></div>
+        <div id="comparison" hidden>
+            <div class="compare-captions"><span id="leftCaption"></span><span id="rightCaption"></span></div>
+            <div class="divider"><i data-icon="split"></i></div>
+            <input id="split" aria-label="División entre mapas" type="range" min="6" max="94" value="50">
+        </div>
+        <header id="toolbar">
+            <button id="backCover" aria-label="Volver a la portada"><img src="v3/marca.svg" width="44" height="44" alt=""><span>La Laguna <em>que Fuimos</em></span></button>
+            <nav aria-label="Herramientas de exploración" id="tabs">
+                <button data-tab="agua" aria-controls="panel"><i data-icon="water"></i> Agua</button>
+                <button data-tab="lugares" aria-controls="panel"><i data-icon="pin"></i> Lugares</button>
+                <button data-tab="mapa" aria-controls="panel"><i data-icon="layers"></i> Mapa</button>
+                <button data-tab="sonido" aria-controls="panel"><i data-icon="phones"></i> Sonido</button>
+            </nav>
+            <div class="utilities">
+                <button class="circle" id="trackPause" aria-label="Pausar relato" title="Pausar relato" hidden><i data-icon="pause"></i></button>
+                <button class="circle" id="soundBtn" aria-label="Activar paisaje sonoro"><i data-icon="wave"></i><i data-icon="muted"></i></button>
+                <button class="circle" data-info aria-label="Guía y fuentes" title="Guía y fuentes"><i data-icon="info"></i></button>
+                <button class="circle" id="full" aria-label="Pantalla completa" title="Pantalla completa"><i data-icon="full"></i></button>
+            </div>
+        </header>
+
+        <nav id="mapControls" aria-label="Cámara">
+            <button id="viewMode" title="Cambiar de vista">3D</button>
+            <button id="frame" aria-label="Encuadrar la época" title="Encuadrar la época"><i data-icon="aim"></i></button>
+            <button id="compass" class="only3d" aria-label="Mirar al norte" title="Mirar al norte">
+                <svg id="compassRose" viewBox="0 0 40 40" aria-hidden="true"><text x="20" y="10" fill="currentColor" font-size="10" text-anchor="middle">N</text><path d="M20 13L27 32L20 27Z" fill="#fff9e9"/><path d="M20 13L13 32L20 27Z" fill="#f1b368"/></svg>
+            </button>
+            <button id="zoomIn" aria-label="Acercar" title="Acercar"><i data-icon="plus"></i></button>
+            <button id="zoomOut" aria-label="Alejar" title="Alejar"><i data-icon="minus"></i></button>
+        </nav>
+        <div id="walkpad" hidden>
+            <button data-key="forward" aria-label="Avanzar"><i data-icon="chevron"></i></button>
+            <button data-key="left" aria-label="Izquierda"><i data-icon="chevron"></i></button>
+            <button data-key="back" aria-label="Retroceder"><i data-icon="chevron"></i></button>
+            <button data-key="right" aria-label="Derecha"><i data-icon="chevron"></i></button>
+            <button id="leaveWalk"><i data-icon="flight"></i> Volver a volar</button>
+        </div>
+
+        <aside id="panel" hidden aria-labelledby="panelTitle">
+            <div class="panel-head"><h2 id="panelTitle"></h2><button class="close" id="closePanel" aria-label="Cerrar herramientas"><i data-icon="close"></i></button></div>
+            <div class="scroll">
+                <section id="tab-agua" hidden>
+                    <label class="label" for="levelSlider">Altura del agua</label>
+                    <div class="reading"><output id="levelValue" for="levelSlider"></output> <span>m s. n. m.</span></div>
+                    <div id="levelNote"></div>
+                    <input type="range" id="levelSlider" min="2540" max="2800" step="1" value="2600">
+                    <div class="ends"><span>2540 m · Sin lago</span><span>2800 m · Máximo</span></div>
+                    <div class="row">
+                        <button class="soft" id="btnFill"><i data-icon="water"></i> Llenar</button>
+                        <button class="soft" id="btnDry">Vaciar</button>
+                    </div>
+                    <label class="toggle"><span>Avanzar en el tiempo al bajar el agua</span><input type="checkbox" id="toggleLink"></label>
+                    <p class="hint">El agua se extiende por las zonas bajas conectadas. Vincularla al tiempo es una licencia poética. Las alturas no corresponden a fechas históricas.</p>
+                    <div class="rule"></div>
+                    <div class="eyebrow">Relato muisca</div>
+                    <h3>Bochica y el Tequendama</h3>
+                    <p>Según el relato, Bochica golpeó la roca con su bastón y abrió una salida para las aguas.</p>
+                    <button class="soft wide" id="btnDrain"><i data-icon="play"></i> Abrir el Tequendama</button>
+                </section>
+
+                <section id="tab-lugares" hidden>
+                    <div class="only3d">
+                        <div class="seg">
+                            <button id="camOrbit"><i data-icon="flight"></i> Vuelo</button>
+                            <button id="camWalk"><i data-icon="walk"></i> A pie</button>
+                        </div>
+                        <p class="hint" id="camHint">Arrastra para explorar. Doble clic en el paisaje para caminar o navegar en balsa.</p>
+                    </div>
+                    <button class="soft wide" id="overview"><i data-icon="aim"></i> Toda la Sabana</button>
+                    <label class="label" for="searchPlace">Cerros y lugares de la Sabana</label>
+                    <input type="search" id="searchPlace" placeholder="Buscar lugar o municipio" autocomplete="off">
+                    <div id="places"></div>
+                    <p id="noPlaces" hidden>Prueba con otro nombre de lugar o municipio.</p>
+                </section>
+
+                <section id="tab-mapa" hidden>
+                    <div class="seg" id="styleGroup">
+                        <button data-style="sat"><span class="only3d">Satélite</span><span class="only2d">Físico</span></button>
+                        <button data-style="ancestral">Ancestral</button>
+                        <button data-style="white">Maqueta</button>
+                    </div>
+                    <p class="hint" id="styleNote"></p>
+                    <label class="toggle"><span>Cartografía de la época</span><input type="checkbox" id="toggleHistory" checked></label>
+                    <div class="ends line-title"><label for="yearSlider">Expansión urbana</label><output id="yearVal" for="yearSlider"></output></div>
+                    <input type="range" id="yearSlider" min="1985" max="2017" step="1" value="1985">
+                    <div class="ends"><span>1985</span><span id="yearEnd">2017</span></div>
+                    <p class="hint">El ocre marca la huella urbana detectada hasta 2015. <span class="only3d">Según el año se suma la ortofoto disponible más cercana, hasta 2017.</span></p>
+                    <div class="rule"></div>
+                    <span class="label">Referencias en el mapa</span>
+                    <label class="toggle"><span>Cerros y lugares</span><input id="layerSites" type="checkbox"></label>
+                    <label class="toggle"><span>Municipios</span><input id="layerTowns" type="checkbox"></label>
+                    <label class="toggle"><span>Ríos aproximados</span><input id="layerRivers" type="checkbox"></label>
+                    <label class="toggle"><span>Esquema de camellones</span><input id="layerFields" type="checkbox"></label>
+                    <label class="toggle"><span>Curvas de nivel</span><input id="toggleContours" type="checkbox"></label>
+                    <div id="contourOpts" hidden>
+                        <div class="ends"><label for="contourSlider">Separación</label><output id="contourVal"></output></div>
+                        <input type="range" id="contourSlider" min="10" max="200" step="10" value="50">
+                    </div>
+                    <div class="only3d">
+                        <div class="rule"></div>
+                        <div class="ends line-title"><label for="timeSlider">Luz del día</label><output id="timeVal">09:00</output></div>
+                        <input type="range" id="timeSlider" min="330" max="1110" step="5" value="540">
+                        <div class="seg times">
+                            <button data-time="370">Alba</button><button data-time="720">Mediodía</button><button data-time="1040">Ocaso</button>
+                        </div>
+                        <label class="toggle"><span>Sombras del relieve</span><input id="toggleShadows" type="checkbox" checked></label>
+                        <label class="toggle"><span>Destellos en el agua</span><input id="toggleGlare" type="checkbox" checked></label>
+                        <label class="toggle"><span>Nieve en las cumbres</span><input id="toggleSnow" type="checkbox"></label>
+                        <div id="snowOpts" hidden>
+                            <div class="ends"><label for="snowSlider">Línea de nieve</label><output id="snowVal"></output></div>
+                            <input type="range" id="snowSlider" min="3000" max="3700" step="25" value="3350">
+                        </div>
+                        <div class="ends line-title"><label for="hazeSlider">Neblina de valle</label><output id="hazeVal"></output></div>
+                        <input id="hazeSlider" type="range" min="0" max="100" value="26">
+                        <div class="ends line-title"><label for="cloudSlider">Nubes</label><output id="cloudVal"></output></div>
+                        <input id="cloudSlider" type="range" min="0" max="100" value="39">
+                        <div class="rule"></div>
+                        <label class="label" for="quality">Calidad de imagen</label>
+                        <select id="quality">
+                            <option value="auto">Automática</option>
+                            <option value="low">Ligera</option>
+                            <option value="medium">Equilibrada</option>
+                            <option value="high">Alta</option>
+                        </select>
+                        <p class="hint" id="qualityInfo"></p>
+                    </div>
+                </section>
+
+                <section id="tab-sonido" hidden>
+                    <label class="toggle"><span>Paisaje sonoro</span><input type="checkbox" id="toggleAmbience"></label>
+                    <div class="ends line-title"><label for="volSlider">Volumen del ambiente</label><output id="volVal">70%</output></div>
+                    <input type="range" id="volSlider" min="0" max="100" value="70">
+                    <p class="hint">Escucha el viento y el agua. En los mapas recientes aparece el rumor de Bogotá. El ambiente baja cuando empieza un relato.</p>
+                    <div class="rule"></div>
+                    <span class="label">Relatos del agua</span>
+                    <div id="tracks"></div>
+                    <audio id="player" preload="none" controls hidden></audio>
+                </section>
+            </div>
+        </aside>
+
+        <aside id="story" hidden aria-labelledby="storyTitle">
+            <button class="close" id="closeStory" aria-label="Cerrar relato"><i data-icon="close"></i></button>
+            <div class="eyebrow" id="storyMeta"></div>
+            <h2 id="storyTitle"></h2>
+            <p id="storyBody"></p>
+            <p id="storyLevel" class="hint"></p>
+            <button id="stopScene" class="soft" hidden>Detener escena</button>
+        </aside>
+        <div id="mapStatus">
+            <div id="sourceLine"></div>
+            <div id="scale"><span></span></div>
+        </div>
+        <div id="probe" hidden></div>
+        <div id="notification" role="status" hidden></div>
+        <button id="restore" hidden><i data-icon="up"></i> Mostrar viaje</button>
+        <section id="guide" aria-label="Línea de tiempo">
+            <div class="guide-heading">
+                <div id="stopStory" aria-live="polite" aria-atomic="true">
+                    <div class="eyebrow"><span id="counter"></span><span id="period"></span></div>
+                    <h2 id="era"></h2>
+                    <p id="narrative"></p>
+                </div>
+                <div class="guide-actions">
+                    <button class="soft" id="action"></button>
+                    <button class="soft" id="compare"><i data-icon="compare"></i><span>Comparar</span></button>
+                    <button id="collapse" title="Ocultar viaje" aria-label="Ocultar viaje"><i data-icon="down"></i></button>
+                </div>
+            </div>
+            <div class="timeline">
+                <div class="playback">
+                    <button id="previous" aria-label="Época anterior" title="Época anterior"><i data-icon="left"></i></button>
+                    <button id="play" aria-label="Reproducir viaje" title="Reproducir viaje"><i data-icon="play"></i><i data-icon="pause"></i></button>
+                    <button id="next" aria-label="Época siguiente" title="Época siguiente"><i data-icon="chevron"></i></button>
+                </div>
+                <div id="steps" role="group" aria-label="Elige una época"></div>
+            </div>
+        </section>
+        <div id="credits"></div>
+    </main>
+
+    <dialog id="info" aria-labelledby="infoTitle">
+        <form method="dialog" class="dialog-head"><span class="eyebrow">La Laguna que Fuimos · V.3</span><button class="close" aria-label="Cerrar guía"><i data-icon="close"></i></button></form>
+        <div class="scroll">
+            <h2 id="infoTitle">Cómo viajar por la Sabana</h2>
+            <p>Elige una época en la línea de tiempo o pulsa ▶ para recorrer las siete paradas. Cada una abre un encuadre distinto. Puedes pausar el viaje en cualquier momento.</p>
+            <h3>Prueba con el mismo lugar</h3>
+            <p>En <b>Comparar</b>, arrastra la división sobre el atlas. Los mapas se mueven a la vez. En <b>Agua</b>, cambia la altura de la laguna y mira qué zonas quedarían sumergidas.</p>
+            <p>El botón de la mira recupera el encuadre. En <b>Lugares</b> puedes visitar catorce puntos. En 3D, haz doble clic para caminar, arrastra para mirar y avanza con las flechas o W A S D. En el agua irás en balsa.</p>
+            <p>Usa <b>Alt + rueda</b> sobre el mapa para cambiar la cota. En la línea de tiempo usa las flechas para cambiar de época. <b>Esc</b> cierra las herramientas o detiene el viaje.</p>
+            <label class="toggle"><span>Reducir movimiento</span><input type="checkbox" id="motion"></label>
+            <details>
+                <summary>¿Qué es una recreación?</summary>
+                <p>La laguna del Pleistoceno, los cultivos muiscas y la ciudad pertenecen a tiempos distintos. El paso entre ellos es narrativo. El relato de Bochica proviene de la tradición oral.</p>
+                <p>Proyectamos el agua sobre el relieve actual, con celdas de unos 280 m. El contorno de la cuenca, los ríos, los camellones y las ubicaciones históricas son aproximados. La simulación es artística y no sirve para evaluar riesgos de inundación.</p>
+                <p>El paisaje sonoro se sintetiza en tiempo real. La vegetación, la nieve y la luz evocan el lugar. El cielo y los reflejos del relieve se calculan en el visor 3D.</p>
+            </details>
+            <details>
+                <summary>Fuentes y créditos</summary>
+                <p>La ciudad suena a agua · Beca Arquitectura Sonora. La portada recupera la postal <em>Del lago que éramos</em>, del archivo del proyecto.</p>
+                <ul>
+                    <li><a href="https://revistas.unal.edu.co/index.php/cal/article/view/35043" target="_blank" rel="noopener">El antiguo lago de la Sabana</a> · Thomas van der Hammen, Universidad Nacional de Colombia.</li>
+                    <li><a href="https://revistas.unal.edu.co/index.php/achsc/article/view/95666" target="_blank" rel="noopener">Agricultura y manejo del agua</a> · Lorena Rodríguez Gallo.</li>
+                    <li><a href="https://www.culturarecreacionydeporte.gov.co/es/bogotanitos/cuenta-la-leyenda/leyenda-de-bochica" target="_blank" rel="noopener">Leyenda de Bochica</a> · Secretaría de Cultura de Bogotá.</li>
+                    <li><a href="https://commons.wikimedia.org/wiki/File:Plano_de_Bogot%C3%A1_1816.jpg" target="_blank" rel="noopener">Plano de Santafé de 1791, versión de 1816</a> · Domingo Esquiaqui.</li>
+                    <li><a href="https://www.bibliotecadigitaldebogota.gov.co/resources/2085589/" target="_blank" rel="noopener">Plano aerotopográfico de 1938</a> · Instituto Geográfico Militar. Ambos planos son de dominio público y se ajustaron al relieve mediante puntos de control.</li>
+                    <li><a href="https://geoservice.dlr.de/eoc/ogc/stac/v1/collections/WSF_Evolution?f=html" target="_blank" rel="noopener">WSF Evolution</a> · DLR, 1985–2015, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Recorte y color del proyecto. Indica expansión urbana, sin fechar edificios individuales.</li>
+                    <li><a href="https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/imagenes" target="_blank" rel="noopener">Ortofotos de Catastro Bogotá</a> · 1998–2017. Imágenes y relieve de Esri y Cesium ion en 3D. La imagen reciente combina distintas fechas.</li>
+                </ul>
+            </details>
+            <p class="hint" id="engineStatus"></p>
+        </div>
+    </dialog>
+</body>
+</html>
