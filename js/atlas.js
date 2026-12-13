@@ -255,7 +255,7 @@ const LagunaAtlas = {
             const layer = layerFor(state);
             hits = [];
             drawMap(layer);
-            const right = state.compare && (PLANS[state.reference] ? {plan:state.reference} : {urban:state.reference});
+            const right = !state.compare ? null : PLANS[state.reference] ? {plan:state.reference} : {urban:state.reference};
             if (right) {
                 ctx.save(); ctx.beginPath(); ctx.rect(width * state.split, 0, width, height); ctx.clip();
                 drawMap(right, true);
@@ -264,8 +264,8 @@ const LagunaAtlas = {
             labels(layer);
             let info = 'Mapa físico · Modelo de elevación de la Sabana';
             if (layer.plan) info = plans.get(layer.plan) === null ? 'Plano no disponible · Mapa físico' : PLANS[layer.plan].credit.split('. Wikimedia')[0];
-            if (right.plan && layer.plan) info = 'Planos de Santafé (1791, copia de 1816) y Bogotá (1938)';
-            if (layer.urban || (layer.recent && state.history && state.style !== 'white') || right.urban) {
+            if (right?.plan && layer.plan) info = 'Planos de Santafé (1791, copia de 1816) y Bogotá (1938)';
+            if (layer.urban || (layer.recent && state.history && state.style !== 'white') || right?.urban) {
                 const code = layer.urban || 2015;
                 if (urbanFailed) info = 'Huella urbana no disponible · Mapa físico';
                 else if (!codes) info = 'Cargando la huella urbana…';

@@ -185,7 +185,7 @@ const LagunaSurface = (() => {
                 entry.failed = true;
                 if (active && currentKey === key) toast(plan
                     ? 'No se pudo cargar el plano. Prueba la vista 2D.'
-                    : 'La ortofoto no está disponible. Se mantiene la huella urbana.');
+                    : 'La imagen de Catastro no está disponible. Se mantiene la huella urbana.');
             }
             if (!viewer.isDestroyed() && currentKey === key) sync();
         }
@@ -221,7 +221,7 @@ const LagunaSurface = (() => {
                 let note = STOPS[state.stop].source;
                 if (white) note = 'Maqueta del relieve · Capas históricas ocultas';
                 else if (!state.history) note = 'Capas históricas ocultas';
-                else if (entry && !show && !entry.failed) note = plan ? 'Cargando plano…' : 'Cargando ortofoto de ' + info.ortho + '…';
+                else if (entry && !show && !entry.failed) note = plan ? 'Cargando plano…' : 'Cargando imagen de ' + info.ortho + '…';
                 else if (plan && entry?.failed) note = 'Plano no disponible';
                 else if (info.urban && urbanFailed) note = 'No se pudo cargar la huella urbana';
                 else if (info.urban && !codes) note = 'Cargando la huella urbana…';

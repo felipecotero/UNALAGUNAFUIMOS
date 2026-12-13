@@ -275,7 +275,7 @@ dialog ul { padding-left:17px; }
     .cover-foot b { font-size:11px; letter-spacing:.1em; }
     #toolbar { grid-template-columns:1fr auto; gap:6px; }
     #backCover { gap:8px; }
-    #backCover span { font-size:18px; white-space:nowrap; }
+    #backCover span { font-size:18px; line-height:1.05; }
     #backCover img { width:35px; }
     #tabs { grid-row:2; grid-column:1/-1; justify-content:space-around; padding:3px; gap:0; }
     #tabs button { padding:0 8px; gap:5px; height:36px; font-size:12px; }
@@ -300,6 +300,7 @@ dialog ul { padding-left:17px; }
     #steps button { height:45px; font-size:clamp(10px,2.85vw,13px); gap:5px; letter-spacing:0; }
     #steps::before { top:13px; }
     #steps button::before { height:9px; width:9px; }
+    body:has(#comparison:not([hidden])) .guide-actions i[data-icon=compare] { display:none; }
     #panel,#story { top:auto; bottom:calc(var(--safe) + 12px); left:10px; right:10px; width:auto; max-height:min(58dvh,calc(100% - var(--navigation) - var(--safe) - 20px)); }
     #panel:has(#tab-agua:not([hidden])) { max-height:43dvh; }
     #panel .scroll { padding:14px 18px 20px; }
@@ -313,7 +314,7 @@ dialog ul { padding-left:17px; }
     #scale { display:none; }
     #notification,#probe { top:var(--navigation); max-width:85vw; font-size:11px; }
     body.sheet #guide,body.sheet #mapStatus,body.sheet #restore,body.sheet #mapControls,body.sheet #walkpad { display:none; }
-    body.sheet #credits { bottom:auto; top:var(--navigation); font-size:9px; text-shadow:0 1px 4px #041111; }
+    body.sheet #credits { bottom:auto; top:calc(var(--navigation) + 6px); font-size:9px; text-shadow:0 1px 4px #041111; }
     body.sheet #probe { display:none; }
     body.walking #story { top:var(--navigation); bottom:auto; max-height:calc(100% - var(--navigation) - 198px - var(--safe)); }
     body.walking.sheet:not(.has-tools) #walkpad { display:grid; }
@@ -348,6 +349,8 @@ dialog ul { padding-left:17px; }
     .cover-foot { font-size:11px; }
     #mapControls #compass {display:none;}
     #mapControls button { width:34px; height:34px; }
+    .compare-captions { right:65px; }
+    body:has(#comparison:not([hidden])) .guide-actions #action { display:none; }
     #sourceLine { display:none; }
 }
 @media (max-height:540px) and (orientation:landscape) {
@@ -377,6 +380,8 @@ dialog ul { padding-left:17px; }
     body.sheet #credits { top:auto; bottom:2px; }
     body.walking #story {max-height:calc(100% - var(--navigation) - 22px);}
     #mapControls { display:flex; top:65px; transform:none; }
+    .compare-captions { right:calc(var(--pad) + 168px); }
+    body:has(#comparison:not([hidden])) .guide-actions #action { display:none; }
     #mapControls #compass {display:none;}
     #probe {display:none;}
     #walkpad { grid-template-columns:repeat(3,37px); }

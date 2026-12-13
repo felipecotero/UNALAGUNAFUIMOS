@@ -192,3 +192,77 @@ test('la huella urbana aplica los mismos años en el atlas y sobre la foto aére
         }
     }
 });
+
+test('la entrada principal conserva el enlace completo al abrir V3 y la copia local', () => {
+    const html = read('index.html');
+    const script = html.match(/<script>([\s\S]+?)<\/script>/)[1];
+    for (const protocol of ['https:','file:']) {
+        let output;
+        const search = '?epoca=1791&comparar=1938&vista=2d';
+        const hash = '#viaje';
+        const location = {protocol,search,hash,replace(value) { output=value; }};
+        vm.runInNewContext(script,{location});
+        assert.equal(output,(protocol === 'https:' ? './v3/' : './v3/index.html') + search + hash);
+    }
+    const route = /UNALAGUNAFUIMOS\/(SUBPRODUCTOS[^"]+)/;
+    const image = html.match(route)[1];
+    assert.ok(fs.statSync(path.join(root,decodeURIComponent(image))).size > 0);
+});
+
+test('un plano que termina de cargar tarde no desplaza la época elegida en 3D', async () => {
+    const visible = new Set();
+    let pending, finishPlan, note;
+    const map = vm.runInNewContext(read('js/superficie.js') + '\nLagunaSurface', {
+        Sabana, setTimeout(fn) { pending = fn; return fn; },
+        clearTimeout(fn) { if (fn === pending) pending = null; },
+        LagunaFiles:{
+            urban:async () => [1, 31],
+            urbanCanvas:(_, year) => ({width:2000,height:2100,year})
+        }
+    });
+    const Cesium = {
+        Color:class {static fromCssColorString(){return new this();} withAlpha(){return this;}},
+        Cartesian3:{fromDegrees(){}}, Cartesian4:class {},
+        Rectangle:{fromDegrees:(...rect)=>rect},
+        Material:class {constructor({fabric}) {this.uniforms=fabric.uniforms;}},
+        SingleTileImageryProvider:class {static fromUrl(){return new Promise(r=>{finishPlan=r;});}},
+        ArcGisMapServerImageryProvider:{fromUrl:async ()=>({photo:true})}
+    };
+    const viewer = {
+        terrainProvider:{}, isDestroyed:()=>false, scene:{globe:{},requestRender(){}},
+        imageryLayers:{
+            addImageryProvider(provider) {
+                const layer = {provider,show:true};
+                visible.add(layer);
+                return layer;
+            },
+            remove(item){visible.delete(item);},
+            raiseToTop(item){assert.ok(visible.has(item));}
+        }
+    };
+    const state = {stop:2,level:2540,history:true,style:'ancestral'};
+    const surface = map.create({Cesium,state,viewer,terrainOffset:0,satellite:{},baseMap:{},toast:assert.fail,
+        caption:s=>{note=s;}, timeout:p=>p});
+    surface.setActive(true);
+    assert.match(note,/Cargando plano/);
+    Object.assign(state,{stop:4,year:1985,style:'sat'});
+    surface.sync();
+    finishPlan({plan:true});
+    await new Promise(r=>setImmediate(r));
+    assert.match(note,/1985/);
+    const shown = () => [...visible].filter(layer=>layer.show);
+    assert.equal(shown().length,1);
+    assert.equal((await shown()[0].provider.requestImage()).year,1985);
+    state.year=1990;
+    surface.sync();
+    assert.equal(typeof pending,'function');
+    state.stop=6;
+    surface.sync();
+    assert.equal(pending,null);
+    assert.equal(shown().length,0);
+    state.stop=2;
+    state.style='ancestral';
+    surface.sync();
+    assert.deepEqual(shown().map(l=>l.provider.plan),[true]);
+    assert.equal(viewer.scene.globe.material.uniforms.u_planRect.x,PLANS[1816].rect[0]);
+});

@@ -119,6 +119,7 @@
             ? innerHeight - bottomSheet.getBoundingClientRect().top + 12 : 0;
         const next = {top:$('toolbar').getBoundingClientRect().bottom+10,bottom:occupied || h || 70};
         $('explorer').style.setProperty('--guideHeight',(h || 66)+'px');
+        $('explorer').style.setProperty('--navigation',Math.ceil(next.top)+'px');
         if (next.top !== viewport.top || next.bottom !== viewport.bottom) {
             viewport = next;
             atlas?.refresh();
@@ -364,7 +365,7 @@
         text('era',d.title);
         let copy = d.text;
         if (!is3d && i === 6) copy = 'El ocre muestra la última huella disponible, de 2015. Vuelve a llenar la laguna sobre este relieve y busca tu barrio.';
-        if (is3d && d.urban && state.year > 2015) copy = 'La huella urbana llega hasta 2015. Sobre ella puedes consultar las fotografías aéreas disponibles para esta fecha.';
+        if (is3d && d.urban && state.year > 2015) copy = 'La huella urbana llega hasta 2015. El fondo muestra la imagen de Catastro disponible más reciente hasta la fecha seleccionada, si logra cargar.';
         if (state.compare) copy = 'Arrastra la división para comparar el mismo lugar. Elige otro mapa arriba a la derecha. Las alineaciones son aproximadas.';
         text('narrative',copy);
         $('action').innerHTML = icon(actions[i][0])+(i === 6 && state.level === LEVEL_DEFAULT ? 'Mover el agua' : actions[i][1]);

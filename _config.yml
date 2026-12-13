@@ -1,0 +1,8 @@
+# Las fuentes editables y el instalador siguen en Git. El visor usa la postal JPG.
+exclude:
+  - "SUBPRODUCTOS/MOHANa WHISK 8.psd"
+  - "SUBPRODUCTOS/POSTAL DEL LAGO QUE ERAMOS Lateral 1.psd"
+  - "SUBPRODUCTOS/POSTAL DEL LAGO QUE ERAMOS Lateral.psd"
+  - "SUBPRODUCTOS/POSTAL DEL LAGO QUE ERAMOS.psd"
+  - "SUBPRODUCTOS/Y fue laguna.ai"
+  - "SUBPRODUCTOS/python-3.13.3-macos11.pkg"

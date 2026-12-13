@@ -7,22 +7,30 @@
     <title>La Laguna que Fuimos · Viaje sonoro por la Sabana de Bogotá</title>
     <meta name="description" content="Viaja del antiguo lago de la Sabana a la Bogotá de hoy. Explora el relieve en 3D, cambia el nivel del agua y compara planos históricos mientras escuchas el territorio.">
     <meta name="theme-color" content="#0c2427">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:title" content="La Laguna que Fuimos · Viaje temporal interactivo">
+    <meta property="og:description" content="¿Cómo sonaba la Sabana antes de que existiera Bogotá? Recorre siete épocas, navega en balsa y compara mapas de la ciudad.">
+    <meta property="og:image" content="https://felipecotero.github.io/UNALAGUNAFUIMOS/SUBPRODUCTOS/POSTAL%20DEL%20LAGO%20QUE%20ERAMOS%20Lateral%201%20copia.jpg">
+    <meta property="og:image:alt" content="El antiguo lago de la Sabana entre las montañas. Postal del proyecto.">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="v3/marca.svg" type="image/svg+xml">
     <link rel="preload" href="SUBPRODUCTOS/POSTAL DEL LAGO QUE ERAMOS Lateral 1 copia.jpg" as="image">
-    <link rel="stylesheet" href="v3/viaje.css?v=3.2">
-    <script defer src="js/sabana.js?v=3.2"></script>
-    <script defer src="js/archivos.js?v=3.2"></script>
-    <script defer src="js/cuenca.js?v=3.2"></script>
-    <script defer src="js/relieve.js?v=3.2"></script>
-    <script defer src="js/sonido.js?v=3.2"></script>
-    <script defer src="js/atlas.js?v=3.2"></script>
-    <script defer src="js/optica.js?v=3.2"></script>
-    <script defer src="js/superficie.js?v=3.2"></script>
-    <script defer src="js/tequendama.js?v=3.2"></script>
-    <script defer src="js/globo.js?v=3.2"></script>
-    <script defer src="js/viaje.js?v=3.2"></script>
+    <link rel="stylesheet" href="v3/viaje.css?v=3.3">
+    <script defer src="js/sabana.js?v=3.3"></script>
+    <script defer src="js/archivos.js?v=3.3"></script>
+    <script defer src="js/cuenca.js?v=3.3"></script>
+    <script defer src="js/relieve.js?v=3.3"></script>
+    <script defer src="js/sonido.js?v=3.3"></script>
+    <script defer src="js/atlas.js?v=3.3"></script>
+    <script defer src="js/optica.js?v=3.3"></script>
+    <script defer src="js/superficie.js?v=3.3"></script>
+    <script defer src="js/tequendama.js?v=3.3"></script>
+    <script defer src="js/globo.js?v=3.3"></script>
+    <script defer src="js/viaje.js?v=3.3"></script>
 </head>
 <body>
+    <noscript><style>#intro {display:none}</style><p style="padding:2rem">El mapa interactivo necesita JavaScript. Puedes <a href="audio/una-laguna-vuelve.m4a">escuchar el primer relato</a> sin activar el mapa.</p></noscript>
     <section id="intro" aria-labelledby="title">
         <header class="cover-head">
             <div class="project"><img src="v3/marca.svg" width="54" height="54" alt="">La ciudad<br>suena a agua</div>
@@ -143,7 +151,7 @@
                     <div class="ends line-title"><label for="yearSlider">Expansión urbana</label><output id="yearVal" for="yearSlider"></output></div>
                     <input type="range" id="yearSlider" min="1985" max="2017" step="1" value="1985">
                     <div class="ends"><span>1985</span><span id="yearEnd">2017</span></div>
-                    <p class="hint">El ocre marca la huella urbana detectada hasta 2015. <span class="only3d">Según el año se suma la ortofoto disponible más cercana, hasta 2017.</span></p>
+                    <p class="hint">El ocre marca la huella urbana detectada hasta 2015. <span class="only3d">Desde 1998 se añade, cuando está disponible, la última imagen de Catastro hasta el año elegido.</span></p>
                     <div class="rule"></div>
                     <span class="label">Referencias en el mapa</span>
                     <label class="toggle"><span>Cerros y lugares</span><input id="layerSites" type="checkbox"></label>
@@ -269,7 +277,7 @@
                     <li><a href="https://commons.wikimedia.org/wiki/File:Plano_de_Bogot%C3%A1_1816.jpg" target="_blank" rel="noopener">Plano de Santafé de 1791, versión de 1816</a> · Domingo Esquiaqui.</li>
                     <li><a href="https://www.bibliotecadigitaldebogota.gov.co/resources/2085589/" target="_blank" rel="noopener">Plano aerotopográfico de 1938</a> · Instituto Geográfico Militar. Ambos planos son de dominio público y se ajustaron al relieve mediante puntos de control.</li>
                     <li><a href="https://geoservice.dlr.de/eoc/ogc/stac/v1/collections/WSF_Evolution?f=html" target="_blank" rel="noopener">WSF Evolution</a> · DLR, 1985–2015, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Recorte y color del proyecto. Indica expansión urbana, sin fechar edificios individuales.</li>
-                    <li><a href="https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/imagenes" target="_blank" rel="noopener">Ortofotos de Catastro Bogotá</a> · 1998–2017. Imágenes y relieve de Esri y Cesium ion en 3D. La imagen reciente combina distintas fechas.</li>
+                    <li><a href="https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/imagenes" target="_blank" rel="noopener">Imágenes de Catastro Bogotá</a> · 1998–2017. Incluyen ortofotos e imágenes satelitales de la SDP, el IGAC, la UAECD y la EAAB. Imágenes y relieve de Esri y Cesium ion en 3D. La imagen reciente combina distintas fechas.</li>
                 </ul>
             </details>
             <p class="hint" id="engineStatus"></p>
