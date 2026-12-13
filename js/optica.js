@@ -107,7 +107,7 @@ const LagunaOptics = (() => {
         // Rayo especular en coordenadas este/norte/arriba. Se avanza con pasos
         // cortos junto a la orilla y más largos en las montañas lejanas.
         // RGB estima el color de la ladera y A su cobertura del cielo.
-        vec4 ridgeRay(vec2 uv, vec3 ray, vec3 sun, vec3 horizon) {
+        vec4 ridgeRay(vec2 uv, vec3 ray, vec3 sun, vec3 horizon, float spread) {
             if (u_raySteps < 1.0 || ray.z > 0.48) return vec4(0.0);
             float hit = 0.0;
             float d = 0.0;
@@ -121,9 +121,20 @@ const LagunaOptics = (() => {
                 vec2 pos = uv + ray.xy * t / u_extent;
                 if (rayH > 4100.0 || any(lessThan(pos, vec2(0.0))) || any(greaterThan(pos, vec2(1.0)))) break;
                 float ground = elevation(pos);
-                float feather = 2.0 + 0.001 * t;
-                float a = smoothstep(-feather, feather, ground - rayH);
-                if (a > hit) { hit = a; d = t; h = ground; point = pos; }
+                if (ground <= u_level) continue;
+                // Las pequeñas ondas abren un cono de reflexión. Repartir su
+                // cobertura entre laderas evita saltos al cambiar de silueta.
+                float feather = 3.0 + spread * t;
+                float a = smoothstep(-feather, feather, ground - rayH)
+                        * smoothstep(0.0, 9.0, ground - u_level)
+                        * (1.0 - smoothstep(18600.0, 27000.0, t));
+                if (a > hit) {
+                    float portion = (a - hit) / a;
+                    d = mix(d, t, portion);
+                    h = mix(h, ground, portion);
+                    point = mix(point, pos, portion);
+                    hit = a;
+                }
                 if (hit > 0.99) break;
             }
             if (hit <= 0.0) return vec4(0.0);
@@ -182,7 +193,8 @@ const LagunaOptics = (() => {
                 sky = mix(sky, u_sunColor, cloud * 0.60);
                 direct -= 0.85 * cloud;
             }
-            vec4 hill = ridgeRay(st, ray, sun, u_skyHorizon);
+            float spread = 0.008 + 0.016 * broad + 0.009 * fine;
+            vec4 hill = ridgeRay(st, ray, sun, u_skyHorizon, spread);
             sky = mix(sky, hill.rgb, hill.a);
             direct *= 1.0 - hill.a;
 
@@ -251,8 +263,11 @@ const LagunaOptics = (() => {
                     // Cuando un paso abarca varios kilómetros, las octavas
                     // finas producirían un patrón de puntos sobre el horizonte.
                     float detail = 1.0 - smoothstep(185.0, 1100.0, stride);
-                    if (CLOUD_STEPS > 10 && detail > 0.0) n += detail * 0.148 * (noiseAt(p * 4.37 + 2.7) - 0.5);
-                    if (CLOUD_STEPS > 20 && detail > 0.0) n += detail * detail * 0.060 * (noiseAt(p * 8.21 - 1.7) - 0.5);
+                    // Separar las dos octavas finas y girarlas evita que coincidan
+                    // los ejes del ruido al mirar desde el nivel del agua.
+                    p.xy = mat2(0.8, -0.6, 0.6, 0.8) * p.xy;
+                    if (CLOUD_STEPS > 10 && detail > 0.0) n += detail * 0.165 * (noiseAt(p * 5.71 + 2.7) - 0.5);
+                    if (CLOUD_STEPS > 20 && detail > 0.0) n += detail * detail * 0.104 * (noiseAt(p.yzx * 14.13 - 1.7) - 0.5);
                     n = mix(n, 0.5, 0.65 * smoothstep(850.0, 3800.0, stride));
                     return cover(n - (1.0 - profile) * 0.19) * profile * 0.0034;
                 }
@@ -270,6 +285,7 @@ const LagunaOptics = (() => {
                 for (int k = 0; k < LIGHT_STEPS; k++) {
                     float t = LIGHT_STEPS == 1 ? 240.0 : 125.0 + float(k) * (175.0 + float(k) * 85.0);
                     float z = h + sun.z * t;
+                    if (z < 3270.0 || z > 4700.0) break;
                     float n = cloudBase(cloudPosition(xy + sun.xy * t, z));
                     opticalDepth += cover(n) * cloudProfile(z) * (LIGHT_STEPS == 1 ? 1.40 : 0.58 + 0.5 * float(k));
                 }
@@ -323,7 +339,7 @@ const LagunaOptics = (() => {
                 // Muestreo estratificado fijo en pantalla. El viento anima el
                 // volumen y no la posición de cada muestra, para evitar centelleos.
                 float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-                float jitter = 0.29 + 0.42 * grain;
+                float jitter = mix(0.055, 0.41, oblique);
                 float T = 1.0;
                 vec3 light = vec3(0.0);
                 for (int band = 0; band < 4; band++) {
@@ -345,13 +361,18 @@ const LagunaOptics = (() => {
                         if (float(j) >= count || T < 0.02) break;
                         float s = (float(j) + 1.0) / count;
                         float t1 = mix(a, z, mix(s, s * s, bias));
-                        float t = mix(t0, t1, jitter);
+                        // Descorrelacionar las muestras sucesivas y reducir
+                        // la variación en los rayos que rozan el horizonte.
+                        float substep = 0.5 + jitter * (fract(grain + float(j) * 0.618034) - 0.5);
+                        float t = mix(t0, t1, substep);
                         float dt = t1 - t0;
                         t0 = t1;
                         vec2 xy = u_eye.xy + ray.xy * t;
                         float h = heightAt(t, b);
                         float sigma = extinction(xy, h, cloud, dt) * (1.0 - smoothstep(0.35 * horizon, horizon, t));
-                        if (sigma < 0.0000001) continue;
+                        // Omitir rayos de sombra cuya contribución queda por
+                        // debajo de un cuarto de nivel en la textura de 8 bits.
+                        if (sigma < 0.0000001 || (cloud && sigma * dt < 0.0009)) continue;
 
                         float shade = cloud && sunUp > 0.0 ? sunlight(xy, h, sun) : 1.0;
                         if (cloud && LIGHT_STEPS == 0) shade -= 0.38 * smoothstep(0.0, 0.003, sigma);

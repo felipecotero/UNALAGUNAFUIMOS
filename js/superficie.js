@@ -23,10 +23,6 @@ const LagunaSurface = (() => {
         uniform float u_contour;        // separación de curvas (0 = sin curvas)
         uniform vec4 u_contourColor;
         uniform vec3 u_origin;          // centro de la Sabana (ECEF) para el ruido
-        uniform float u_timeline;       // 1 = la ciudad cambia con el tiempo
-        uniform float u_year;           // año mostrado (huella urbana WSF 1985–2015)
-        uniform sampler2D u_urban;      // año de urbanización por píxel (0 = nunca, n = 1984 + n)
-        uniform vec4 u_urbanRect;       // oeste, sur, este, norte (grados)
         uniform vec4 u_planRect;        // plano histórico activo (no se pinta encima)
 
         float hash3(vec3 p) {
@@ -82,29 +78,11 @@ const LagunaSurface = (() => {
                 alpha = 1.0;
             }
 
-            // Bogotá en el tiempo: la huella urbana aparece o desaparece según el año
-            if (u_timeline > 0.5) {
-                vec3 wAbs = absolute;
-                float lon = degrees(atan(wAbs.y, wAbs.x));
-                float lat = degrees(atan(wAbs.z, length(wAbs.xy) * (1.0 - 0.00669438)));
-                bool inPlan = lon > u_planRect.x && lon < u_planRect.z && lat > u_planRect.y && lat < u_planRect.w;
-                vec2 uvU = vec2((lon - u_urbanRect.x) / (u_urbanRect.z - u_urbanRect.x), (lat - u_urbanRect.y) / (u_urbanRect.w - u_urbanRect.y));
-                float code = (uvU.x > 0.0 && uvU.x < 1.0 && uvU.y > 0.0 && uvU.y < 1.0) ? texture(u_urban, uvU).r * 255.0 : 0.0;
-                bool built = code > 0.5 && code < 31.5;
-                bool builtByNow = built && (1984.0 + floor(code + 0.5)) <= u_year;
-                if (inPlan) {
-                    alpha = 0.0;                                  // se ve el plano histórico
-                } else if (builtByNow && u_year <= 2015.0) {
-                    // El ocre permite comparar la huella detectada en dos cortes.
-                    col = mix(vec3(1.0, 0.79, 0.50), vec3(0.97, 0.53, 0.16), code / 31.0);
-                    alpha = 0.60;
-                } else if (u_mode > 0.5) {
-                    if (builtByNow) alpha = 0.0;                  // la ciudad real aparece sobre el paisaje ancestral
-                } else if (built && !builtByNow) {
-                    // aún no construido: potreros y humedales de la Sabana
-                    col = mix(vec3(0.36, 0.44, 0.20), vec3(0.47, 0.50, 0.26), 0.5 + 0.5 * nBig) * (0.9 + 0.2 * (0.5 + 0.5 * nFine));
-                    alpha = 1.0;
-                }
+            // Dejamos ver el documento cartográfico bajo el material del terreno.
+            if (u_planRect.z != 0.0) {
+                float lon = degrees(atan(absolute.y, absolute.x));
+                float lat = degrees(atan(absolute.z, length(absolute.xy) * (1.0 - 0.00669438)));
+                if (lon > u_planRect.x && lon < u_planRect.z && lat > u_planRect.y && lat < u_planRect.w) alpha = 0.0;
             }
 
             // Casquetes glaciares
@@ -137,19 +115,54 @@ const LagunaSurface = (() => {
             fabric: {
                 uniforms: {
                     u_mode: 0, u_offset: terrainOffset, u_lake: state.level, u_snowLine: 99999, u_contour: 0,
-                    u_timeline: 0, u_year: 0, u_urban: 'data/wsf_year.png',
-                    u_urbanRect: new C.Cartesian4(DEM.west, DEM.south, DEM.east, DEM.north),
                     u_planRect: rect, u_contourColor: new C.Color(1,1,1,1),
                     u_origin: C.Cartesian3.fromDegrees(LAKE_CENTER.lon, LAKE_CENTER.lat)
                 },
                 source: terrainSource(viewer.terrainProvider)
             },
-            translucent:false,
-            // Cada píxel codifica un año entero. Interpolar dos códigos
-            // inventaría fechas en los bordes de la huella.
-            minificationFilter:C.TextureMinificationFilter.NEAREST,
-            magnificationFilter:C.TextureMagnificationFilter.NEAREST
+            translucent:false
         });
+        // La huella es una capa normal del globo. Así Cesium reserva unidades
+        // de textura antes de enviar las teselas, también en equipos con 16.
+        let codes, urbanFailed = false, footprint, painted = '', debounce;
+        LagunaFiles.urban().then(data => {
+            codes = data;
+            if (active && !viewer.isDestroyed()) sync();
+        }).catch(() => {
+            urbanFailed = true;
+            if (active && !viewer.isDestroyed()) sync();
+        });
+        function urbanLayer(year,photo) {
+            const key = year ? year + '-' + photo : '';
+            clearTimeout(debounce);
+            if (painted === key) {
+                if (footprint) imageryLayers.raiseToTop(footprint);
+                return;
+            }
+            if (!year || !codes) {
+                if (footprint) imageryLayers.remove(footprint);
+                footprint = null;
+                painted = '';
+                return;
+            }
+            const render = () => {
+                if (viewer.isDestroyed()) return;
+                const map = LagunaFiles.urbanCanvas(codes,year,photo);
+                const provider = new C.SingleTileImageryProvider({
+                    url:'data/wsf_year.png', tileWidth:map.width, tileHeight:map.height,
+                    rectangle:C.Rectangle.fromDegrees(DEM.west,DEM.south,DEM.east,DEM.north),
+                    credit:'WSF Evolution · DLR · CC BY 4.0'
+                });
+                // La imagen ya está decodificada. Se conserva solo el corte visible.
+                provider.requestImage = async () => map;
+                if (footprint) imageryLayers.remove(footprint);
+                footprint = imageryLayers.addImageryProvider(provider);
+                painted = key;
+                scene.requestRender();
+            };
+            if (!footprint) render();
+            else debounce = setTimeout(render,110);
+        }
         let currentKey = '', active = false;
         async function load(key, requested) {
             const plan = PLANS[requested.plan];
@@ -190,20 +203,19 @@ const LagunaSurface = (() => {
             // Una base de relieve siempre queda bajo las fotografías. Para
             // la recreación del lago no se descargan teselas urbanas.
             const ancestral = state.style === 'ancestral';
-            if (satellite) satellite.show = !white && (!ancestral || info.recent || !!info.urban);
+            if (satellite) satellite.show = !white && !ancestral;
+            urbanLayer(info.urban,!!satellite?.show || !!(info.ortho && show));
             baseMap.show = !white;
             globe.baseColor = C.Color.fromCssColorString(white ? '#d6dfdf' : '#425e51');
             const u = material.uniforms;
-            u.u_mode = ancestral ? 1 : 0;
+            u.u_mode = ancestral && !info.urban ? 1 : 0;
             u.u_lake = state.level;
             u.u_snowLine = state.snow ? state.snowLine : 99999;
             u.u_contour = state.contours ? state.contourStep : 0;
             u.u_contourColor = C.Color.fromCssColorString(white ? '#516078' : '#fce4a3').withAlpha(0.64);
-            u.u_timeline = !white && state.history ? 1 : 0;
-            u.u_year = info.recent ? 3000 : info.urban;
             const [x,y,z,w] = plan && show ? plan.rect : [0,0,0,0];
             Object.assign(rect,{x,y,z,w});
-            const needsMaterial = ancestral || state.snow || state.contours || (u.u_timeline && !info.recent);
+            const needsMaterial = u.u_mode || state.snow || state.contours;
             globe.material = needsMaterial ? material : undefined;
             if (active) {
                 let note = STOPS[state.stop].source;
@@ -211,6 +223,8 @@ const LagunaSurface = (() => {
                 else if (!state.history) note = 'Capas históricas ocultas';
                 else if (entry && !show && !entry.failed) note = plan ? 'Cargando plano…' : 'Cargando ortofoto de ' + info.ortho + '…';
                 else if (plan && entry?.failed) note = 'Plano no disponible';
+                else if (info.urban && urbanFailed) note = 'No se pudo cargar la huella urbana';
+                else if (info.urban && !codes) note = 'Cargando la huella urbana…';
                 else if (info.urban) {
                     note = 'Ocre · Huella hasta ' + info.urban + ' · DLR';
                     if (info.ortho && show) note += ' · Catastro ' + info.ortho;

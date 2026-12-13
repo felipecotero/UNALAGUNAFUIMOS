@@ -9,18 +9,18 @@
     <meta name="theme-color" content="#0c2427">
     <link rel="icon" href="v3/marca.svg" type="image/svg+xml">
     <link rel="preload" href="SUBPRODUCTOS/POSTAL DEL LAGO QUE ERAMOS Lateral 1 copia.jpg" as="image">
-    <link rel="stylesheet" href="v3/viaje.css?v=3.1">
-    <script defer src="js/sabana.js?v=3.1"></script>
-    <script defer src="js/archivos.js?v=3.1"></script>
-    <script defer src="js/cuenca.js?v=3.1"></script>
-    <script defer src="js/relieve.js?v=3.1"></script>
-    <script defer src="js/sonido.js?v=3.1"></script>
-    <script defer src="js/atlas.js?v=3.1"></script>
-    <script defer src="js/optica.js?v=3.1"></script>
-    <script defer src="js/superficie.js?v=3.1"></script>
-    <script defer src="js/tequendama.js?v=3.1"></script>
-    <script defer src="js/globo.js?v=3.1"></script>
-    <script defer src="js/viaje.js?v=3.1"></script>
+    <link rel="stylesheet" href="v3/viaje.css?v=3.2">
+    <script defer src="js/sabana.js?v=3.2"></script>
+    <script defer src="js/archivos.js?v=3.2"></script>
+    <script defer src="js/cuenca.js?v=3.2"></script>
+    <script defer src="js/relieve.js?v=3.2"></script>
+    <script defer src="js/sonido.js?v=3.2"></script>
+    <script defer src="js/atlas.js?v=3.2"></script>
+    <script defer src="js/optica.js?v=3.2"></script>
+    <script defer src="js/superficie.js?v=3.2"></script>
+    <script defer src="js/tequendama.js?v=3.2"></script>
+    <script defer src="js/globo.js?v=3.2"></script>
+    <script defer src="js/viaje.js?v=3.2"></script>
 </head>
 <body>
     <section id="intro" aria-labelledby="title">
@@ -31,7 +31,7 @@
         <div class="cover-copy">
             <div class="eyebrow kicker">Sabana de Bogotá · Colombia</div>
             <h1 id="title">La Laguna<br><em>que Fuimos</em></h1>
-            <p>¿Cómo sonaba la Sabana antes de que existiera Bogotá? Viaja del antiguo lago a la ciudad de hoy en siete paradas.</p>
+            <p id="welcome">¿Cómo sonaba la Sabana antes de que existiera Bogotá? Viaja del antiguo lago a la ciudad de hoy en siete paradas.</p>
             <div class="enter-actions">
                 <button class="primary" id="enterSound" disabled><i data-icon="wave"></i> Entrar con sonido</button>
                 <button class="silent" id="enterSilent" disabled>Entrar en silencio <i data-icon="arrow"></i></button>
@@ -106,6 +106,7 @@
                         <button class="soft" id="btnFill"><i data-icon="water"></i> Llenar</button>
                         <button class="soft" id="btnDry">Vaciar</button>
                     </div>
+                    <button class="soft wide only3d" id="sail"><i data-icon="boat"></i> Navegar en balsa</button>
                     <label class="toggle"><span>Avanzar en el tiempo al bajar el agua</span><input type="checkbox" id="toggleLink"></label>
                     <p class="hint">El agua se extiende por las zonas bajas conectadas. Vincularla al tiempo es una licencia poética. Las alturas no corresponden a fechas históricas.</p>
                     <div class="rule"></div>
@@ -120,6 +121,7 @@
                         <div class="seg">
                             <button id="camOrbit"><i data-icon="flight"></i> Vuelo</button>
                             <button id="camWalk"><i data-icon="walk"></i> A pie</button>
+                            <button id="camBoat"><i data-icon="boat"></i> Balsa</button>
                         </div>
                         <p class="hint" id="camHint">Arrastra para explorar. Doble clic en el paisaje para caminar o navegar en balsa.</p>
                     </div>
@@ -241,9 +243,14 @@
         <div class="scroll">
             <h2 id="infoTitle">Cómo viajar por la Sabana</h2>
             <p>Elige una época en la línea de tiempo o pulsa ▶ para recorrer las siete paradas. Cada una abre un encuadre distinto. Puedes pausar el viaje en cualquier momento.</p>
+            <div id="shareBlock" hidden>
+                <button class="soft" id="copyLink">Copiar enlace a esta parada</button>
+                <p class="hint" role="status" id="linkResult"></p>
+                <input id="linkField" aria-label="Enlace a esta parada" readonly hidden>
+            </div>
             <h3>Prueba con el mismo lugar</h3>
-            <p>En <b>Comparar</b>, arrastra la división sobre el atlas. Los mapas se mueven a la vez. En <b>Agua</b>, cambia la altura de la laguna y mira qué zonas quedarían sumergidas.</p>
-            <p>El botón de la mira recupera el encuadre. En <b>Lugares</b> puedes visitar catorce puntos. En 3D, haz doble clic para caminar, arrastra para mirar y avanza con las flechas o W A S D. En el agua irás en balsa.</p>
+            <p>En <b>Comparar</b>, arrastra la división sobre el atlas. Los mapas se mueven a la vez. Elige el de la derecha en la parte superior. En <b>Agua</b>, cambia la altura de la laguna y mira qué zonas quedarían sumergidas.</p>
+            <p>El botón de la mira recupera el encuadre. En <b>Lugares</b> puedes visitar catorce puntos. En 3D, haz doble clic para caminar, arrastra para mirar y avanza con las flechas o W A S D. Para ver los reflejos desde el agua elige <b>Agua → Navegar en balsa</b>.</p>
             <p>Usa <b>Alt + rueda</b> sobre el mapa para cambiar la cota. En la línea de tiempo usa las flechas para cambiar de época. <b>Esc</b> cierra las herramientas o detiene el viaje.</p>
             <label class="toggle"><span>Reducir movimiento</span><input type="checkbox" id="motion"></label>
             <details>

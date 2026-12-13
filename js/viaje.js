@@ -16,6 +16,7 @@
         arrow:'M3 12h17m-6.5-6.5L20 12l-6.5 6.5',
         phones:'M3 16v-4a9 9 0 0 1 18 0v4 M3 14a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2z M21 14a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2z',
         water:'M2 6q2.5-3 5 0t5 0 5 0 5 0 M2 12q2.5-3 5 0t5 0 5 0 5 0 M2 18q2.5-3 5 0t5 0 5 0 5 0',
+        boat:'M2 11h20l-4 5H6z M12 11V3l6 5h-6 M2 20q3-2 5 0t5 0 5 0 5 0',
         pin:'M19.5 10C19.5 15.5 12 22 12 22S4.5 15.5 4.5 10a7.5 7.5 0 0 1 15 0 M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
         layers:'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
         play:'M6 3l14 9-14 9z', pause:'M6 4h3.7v16H6z M14.3 4H18v16h-3.7z',
@@ -33,8 +34,14 @@
         (['play','pause'].includes(name)?'currentColor':'none')+'" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
     all('[data-icon]').forEach(node => { node.innerHTML = icon(node.dataset.icon); });
     const params = new URLSearchParams(location.search);
-    const preferAtlas = params.get('vista') === '2d' || location.protocol === 'file:';
-    const start = Math.max(0, STOPS.findIndex(s => s.key === params.get('epoca') || s.tick === params.get('epoca')));
+    const entry = Sabana.route(params);
+    const preferAtlas = entry.atlas || location.protocol === 'file:';
+    const start = entry.stop;
+    if (params.has('epoca')) {
+        const d = STOPS[start];
+        const period = d.urban ? entry.year : d.period;
+        text('welcome','Tu viaje comienza en «'+d.title+'» ('+period+'). Desde allí puedes recorrer las siete épocas de la Sabana de Bogotá.');
+    }
     const state = {
         stop:start, year:1985, level:LEVEL_DEFAULT, linked:false, history:true, site:null,
         style:'ancestral', sites:true, towns:false, rivers:false, fields:false, contours:false, contourStep:50,
@@ -212,7 +219,10 @@
         $('explorer').hidden = false;
         updateLayout();
         applyStop(start);
+        state.year = entry.year;
+        setWater(entry.level,false);
         activate(want3d && !!globe);
+        if (entry.reference) compare(entry.reference);
         if (want3d && !globe) prepare3d();
         $('steps').children[start].focus({preventScroll:true});
         timer = setInterval(audioScene,300);
@@ -226,7 +236,7 @@
         if (is3d) globe.setActive(false);
         atlas.setActive(false);
         mode(false); showGuide(true);
-        state.compare = false; comparisonUI();
+        state.compare = false; state.linked = false; comparisonUI();
         $('explorer').hidden = true;
         $('intro').hidden = false;
         $('enterSound').focus({preventScroll:true});
@@ -335,6 +345,14 @@
         $('levelSlider').setAttribute('aria-valuetext',h+' metros sobre el nivel del mar');
         fillBar($('levelSlider'));
         $('btnDry').disabled = h === LEVEL_MIN && !frameId;
+        const ready = h >= 2570;
+        $('sail').title = $('camBoat').title = ready ? 'Navegar frente al cerro de Majuy' : 'Llenar la laguna a 2600 m y navegar';
+        const sailLabel = ready ? ' Navegar en balsa' : ' Llenar y navegar en balsa';
+        if ($('sail').lastChild.textContent !== sailLabel) $('sail').lastChild.textContent = sailLabel;
+        if (state.stop === 6 && $('action').lastChild?.nodeType === Node.TEXT_NODE) {
+            const action = h === LEVEL_DEFAULT ? 'Mover el agua' : 'Llenar la laguna';
+            if ($('action').lastChild.textContent !== action) $('action').lastChild.textContent = action;
+        }
         $('btnFill').disabled = h === LEVEL_DEFAULT && !frameId;
         storyLevel();
     }
@@ -349,7 +367,7 @@
         if (is3d && d.urban && state.year > 2015) copy = 'La huella urbana llega hasta 2015. Sobre ella puedes consultar las fotografías aéreas disponibles para esta fecha.';
         if (state.compare) copy = 'Arrastra la división para comparar el mismo lugar. Elige otro mapa arriba a la derecha. Las alineaciones son aproximadas.';
         text('narrative',copy);
-        $('action').innerHTML = icon(actions[i][0])+actions[i][1];
+        $('action').innerHTML = icon(actions[i][0])+(i === 6 && state.level === LEVEL_DEFAULT ? 'Mover el agua' : actions[i][1]);
         $('previous').disabled = i===0;
         $('next').disabled = i===STOPS.length-1;
         if (!playing) playLabel();
@@ -540,14 +558,14 @@
         else { atlas.refresh(); narrative(); }
         return3d = false;
     }
-    function compare() {
+    function compare(reference) {
         interrupt(); closePanel();hideStory();
         if (state.compare) {endComparison(true);return;}
         return3d = is3d;
         if (is3d) activate(false);
         state.compare = true;state.split = 0.5;
-        state.reference = state.stop === 2 ? 1938 : state.stop === 3 || state.stop === 6
-            || (STOPS[state.stop].urban && state.year >= 2015) ? 1985 : 2015;
+        const useEarlier = state.stop === 3 || state.stop === 6 || (STOPS[state.stop].urban && state.year >= 2015);
+        state.reference = reference || (state.stop === 2 ? 1938 : useEarlier ? 1985 : 2015);
         if (state.style === 'white') state.style = STOPS[state.stop].style;
         state.history = true;
         syncTools(); narrative(); comparisonUI(); atlas.refresh();
@@ -574,7 +592,7 @@
             case 1: drain();break;
             case 2:
                 closePanel(); hideStory();
-                state.history = true; state.style = 'sat';
+                state.history = true; state.style = STOPS[2].style;
                 view().refresh(); syncTools();
                 view().go([-74.076,4.59817,1.5]);break;
             case 3: view().go(STOPS[3].frame);break;
@@ -593,8 +611,25 @@
         click('backCover',cover);
         click('retry',boot);
         all('[data-info]').forEach(b => b.addEventListener('click',() => {
-            pause(); $('info').showModal(); $('info').querySelector('.scroll').scrollTop = 0;
+            pause();
+            $('shareBlock').hidden = !open || location.protocol === 'file:';
+            $('linkField').hidden = true;
+            text('linkResult','');
+            $('info').showModal();
+            $('info').querySelector('.scroll').scrollTop = 0;
         }));
+        click('copyLink',async () => {
+            const url = Sabana.stopUrl(location.href,state,is3d);
+            try {
+                await navigator.clipboard.writeText(url);
+                text('linkResult','Enlace copiado. Conserva la época, el agua y la comparación.');
+            } catch {
+                $('linkField').value = url;
+                $('linkField').hidden = false;
+                $('linkField').select();
+                text('linkResult','Selecciona y copia el enlace.');
+            }
+        });
         $('motion').addEventListener('change',() => {
             document.body.classList.toggle('reduced',reducedMotion());
             if (open && reducedMotion()) {cancelScene();view().stop();}
@@ -641,6 +676,20 @@
         click('zoomIn',() => {interrupt(); view().zoom(1.45);});
         click('zoomOut',() => {interrupt();view().zoom(1/1.45);});
         click('camWalk',() => {interrupt(); closePanel(); if (!walked) globe.land();});
+        const sail = () => {
+            interrupt(); closePanel(); hideStory();
+            const refill = state.level < 2570;
+            if (refill) {
+                state.linked = false;
+                $('toggleLink').checked = false;
+                setWater(LEVEL_DEFAULT);
+            }
+            // Frente a Majuy. El punto queda a más de diez metros bajo la
+            // superficie incluso en el nivel mínimo que admite esta vista.
+            globe.walk(-74.12,4.788,-0.12);
+            toast((refill ? 'Laguna a 2600 m. ' : '') + 'En balsa frente a Majuy. Arrastra para mirar y usa las flechas para avanzar.',7200);
+        };
+        click('sail',sail); click('camBoat',sail);
         const fly = () => {interrupt();closePanel(); hideStory();globe.orbit();showGuide(true);};
         click('camOrbit',fly);click('leaveWalk',fly);
         SITES.forEach((site,i) => {
@@ -673,7 +722,7 @@
         click('collapse',() => {pause();showGuide(false);$('restore').focus({preventScroll:true});});
         click('restore',() => {showGuide(true);$('collapse').focus({preventScroll:true});});
         click('action',focusAction);
-        click('compare',compare);
+        click('compare',() => compare());
         $('rightCaption').addEventListener('change',e => {
             state.reference = Number(e.target.value);
             atlas.refresh();

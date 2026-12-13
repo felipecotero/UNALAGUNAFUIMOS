@@ -114,13 +114,13 @@ const Sabana = (() => {
             key: 'santafe', tick: '1791', title: 'Santafé entre dos ríos', period: '1791 · Copia de 1816',
             text: 'Sigue el San Francisco y el San Agustín entre las cuadras rojas. ¿Qué tan lejos quedaba la Plaza Mayor del borde de la ciudad?',
             source: 'Plano de Domingo Esquiaqui', frame: [-74.0745, 4.5983, 4.4],
-            level: 2540, style: 'sat', plan: 1816, markers: COLONIAL, focus: 0
+            level: 2540, style: 'ancestral', plan: 1816, markers: COLONIAL, focus: 0
         },
         {
             key: 'bogota', tick: '1938', title: 'La ciudad se alarga', period: '1938',
             text: 'Sigue las calles que salen del centro hacia el norte, al pie de los cerros. Compara su trazado con la ciudad de finales del siglo XX.',
             source: 'Plano aerotopográfico del Instituto Geográfico Militar', frame: [-74.0735, 4.62, 11.4],
-            level: 2540, style: 'sat', plan: 1938, focus: 2
+            level: 2540, style: 'ancestral', plan: 1938, focus: 2
         },
         {
             key: 'expansion', tick: '1985', title: 'Hacia el occidente', period: '1985',
@@ -160,6 +160,39 @@ const Sabana = (() => {
         };
     }
 
+    // Estos enlaces reproducen una parada con sus datos. Las preferencias
+    // del dispositivo, el audio y la posición de la cámara son personales.
+    function route(params) {
+        const valid = (key,min,max,otherwise) => {
+            const raw = params.get(key);
+            return /^\d+$/.test(raw) && +raw >= min && +raw <= max ? +raw : otherwise;
+        };
+        const stop = Math.max(0, STOPS.findIndex(s => [s.key,s.tick].includes(params.get('epoca'))));
+        const d = STOPS[stop];
+        const year = d.urban === 1985 ? valid('anio',1985,2014,1985)
+            : d.urban === 2015 ? valid('anio',2015,2017,2015) : 1985;
+        const left = d.plan || (d.urban ? Math.min(year,2015) : d.key === 'hoy' ? 2015 : null);
+        const right = valid('comparar',1791,2015,0);
+        const ref = right === 1791 ? 1816 : right;
+        const reference = [1816,1938,1985,2015].includes(ref) && ref !== left ? ref : null;
+        const atlas = params.get('vista') === '2d' || !!reference;
+        return { stop, year:atlas ? Math.min(2015,year) : year, level:valid('agua',LEVEL_MIN,LEVEL_MAX,d.level), reference, atlas };
+    }
+
+    function stopUrl(href,state,threeD) {
+        const url = new URL(href);
+        const d = STOPS[state.stop];
+        url.search = '';
+        url.hash = '';
+        const q = url.searchParams;
+        q.set('epoca', /^\d/.test(d.tick) ? d.tick : d.key);
+        if (d.urban && state.year !== d.urban) q.set('anio',threeD ? state.year : Math.min(2015,state.year));
+        if (state.level !== d.level) q.set('agua',state.level);
+        if (state.compare) q.set('comparar',state.reference === 1816 ? 1791 : state.reference);
+        if (!threeD) q.set('vista','2d');
+        return url.href;
+    }
+
     function levelNote(h, count) {
         if (h === LEVEL_MIN) return 'Sin inundación simulada';
         if (!count) return 'La cota aún no alcanza la cuenca conectada';
@@ -172,6 +205,6 @@ const Sabana = (() => {
     return {
         SITES, TOWNS, RIVERS, CAMELLONES, DEM, FLOOD_FLOOR, FLOOD_SEEDS, WATERSHED,
         TRACKS, LEVEL_MIN, LEVEL_MAX, LEVEL_DEFAULT, LAKE_CENTER, EYE,
-        PLANS, ORTHOS, CATASTRO, MUISCA, COLONIAL, STOPS, clamp, linkedStop, layerFor, levelNote
+        PLANS, ORTHOS, CATASTRO, MUISCA, COLONIAL, STOPS, clamp, linkedStop, layerFor, levelNote, route, stopUrl
     };
 })();

@@ -46,16 +46,7 @@ const LagunaAtlas = {
                 // Conservamos como máximo dos años en memoria, incluso durante
                 // el barrido de toda la serie WSF con el deslizador.
                 if (urban.size >= 2) urban.delete(urban.keys().next().value);
-                const cv = sheet(5), c = cv.getContext('2d');
-                const img = c.createImageData(cv.width, cv.height), rgba = img.data;
-                for (let i = 0; i < codes.length; i++) {
-                    const v = codes[i];
-                    if (!v || v > year - 1984) continue;
-                    const p = i * 4;
-                    rgba[p] = 255; rgba[p+1] = 223 - 1.45 * v; rgba[p+2] = 159 - 2.5 * v; rgba[p+3] = 244;
-                }
-                c.putImageData(img, 0, 0);
-                urban.set(year, cv);
+                urban.set(year, LagunaFiles.urbanCanvas(codes,year));
             }
             return urban.get(year);
         }

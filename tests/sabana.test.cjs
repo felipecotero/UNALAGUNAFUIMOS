@@ -11,7 +11,7 @@ const { pathToFileURL, fileURLToPath } = require('node:url');
 const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const context = vm.createContext({
-    Int16Array, Uint8Array, Blob, Response, DecompressionStream, atob, location: {protocol: 'file:'}
+    URL, Int16Array, Uint8Array, Blob, Response, DecompressionStream, atob, location: {protocol: 'file:'}
 });
 for (const file of ['js/sabana.js', 'js/cuenca.js', 'js/relieve.js', 'js/archivos.js', 'data/local.js']) {
     vm.runInContext(read(file), context, {filename:file});
@@ -145,8 +145,50 @@ test('las capas del globo funcionan también en terrenos sin normales de vértic
             const shader = terrainSource({requestVertexNormals, hasVertexNormals});
             // Cesium 1.117 busca ambos términos en todo el código del material.
             assert.equal(/slope|normalEC/.test(shader), requestVertexNormals && hasVertexNormals);
-            assert.match(shader, /texture\(u_urban/);
+            assert.doesNotMatch(shader, /sampler2D/);
             assert.match(shader, /czm_getMaterial/);
+        }
+    }
+});
+
+test('los enlaces conservan las siete paradas, el agua, el año y los mapas compatibles', () => {
+    const root = 'https://example.org/proyecto/v3/?anterior=1#rastro';
+    for (const [stop,d] of STOPS.entries()) {
+        const state = {stop,year:d.urban || 1985,level:d.level};
+        const link = new URL(Sabana.stopUrl(root,state,true));
+        assert.equal(link.hash,'');
+        assert.equal(link.searchParams.has('anterior'),false);
+        assert.equal(Sabana.route(link.searchParams).stop,stop);
+        const reference = d.plan === 1816 ? 1938 : 1816;
+        const shared = {...state,level:2592,year:d.urban === 1985 ? 2009 : state.year,reference,compare:true};
+        const result = Sabana.route(new URL(Sabana.stopUrl(root,shared,false)).searchParams);
+        for (const field of ['stop','level','year','reference']) assert.equal(result[field],shared[field],field);
+        assert.ok(result.atlas);
+    }
+    const parse = query => Sabana.route(new URLSearchParams(query));
+    assert.equal(parse('epoca=1938&comparar=1938').reference,null);
+    assert.equal(parse('epoca=hoy&comparar=2015').reference,null);
+    assert.equal(parse('epoca=1791&comparar=1938').reference,1938);
+    assert.equal(parse('epoca=2015&anio=2017&vista=2d').year,2015);
+    assert.equal(parse('epoca=2015&anio=2017').year,2017);
+    assert.equal(parse('epoca=1985&anio=2100').year,1985);
+    const invalid = parse('epoca=abcd&agua=9999&comparar=2016');
+    assert.equal(invalid.stop,0);
+    assert.equal(invalid.level,STOPS[0].level);
+    assert.equal(invalid.reference,null);
+});
+
+test('la huella urbana aplica los mismos años en el atlas y sobre la foto aérea', () => {
+    const codes = Uint8Array.from([0,1,7,15,31]);
+    for (let year = 1985; year <= 2015; year++) {
+        for (const photo of [true,false]) {
+            const raster = new Uint8ClampedArray(4 * codes.length);
+            LagunaFiles.paintUrban(codes,year,raster,photo);
+            for (const [i,code] of codes.entries()) {
+                const built = code > 0 && code + 1984 <= year;
+                assert.equal(raster[4*i] === 255,built);
+                assert.equal(raster[4*i+3] !== 0,built || (photo && !!code));
+            }
         }
     }
 });

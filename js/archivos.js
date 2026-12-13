@@ -88,7 +88,7 @@ const LagunaFiles = (() => {
         return grid;
     }
 
-    function urban() {
+    function readUrban() {
         return read('data/wsf_year.png', async buffer => {
             const url = URL.createObjectURL(new Blob([buffer], { type: 'image/png' }));
             try {
@@ -111,5 +111,37 @@ const LagunaFiles = (() => {
         }, async () => checkUrban(await unpack('urban')));
     }
 
-    return { elevation, urban };
+    // El atlas y el vuelo consultan los mismos códigos, ya validados.
+    let loaded;
+    function urban() {
+        loaded ??= readUrban().catch(error => { loaded = null; throw error; });
+        return loaded;
+    }
+
+    function paintUrban(codes, year, rgba, overPhoto) {
+        const threshold = year - 1984;
+        for (let i = 0; i < codes.length; i++) {
+            const v = codes[i];
+            if (!v) continue;
+            const p = i * 4;
+            if (v <= threshold) {
+                rgba[p] = 255; rgba[p+1] = 223 - 1.45 * v; rgba[p+2] = 159 - 2.5 * v;
+                rgba[p+3] = overPhoto ? 186 : 244;
+            } else if (overPhoto) {
+                // Cubrir los barrios posteriores al corte sin datar edificios.
+                rgba[p] = 108; rgba[p+1] = 127; rgba[p+2] = 87; rgba[p+3] = 245;
+            }
+        }
+    }
+
+    function urbanCanvas(codes,year,overPhoto=false) {
+        const cv = document.createElement('canvas');
+        cv.width = 2000; cv.height = 2100;
+        const c = cv.getContext('2d');
+        const img = c.createImageData(cv.width, cv.height);
+        paintUrban(codes,year,img.data,overPhoto);
+        c.putImageData(img,0,0);
+        return cv;
+    }
+    return { elevation, urban, urbanCanvas, paintUrban };
 })();
