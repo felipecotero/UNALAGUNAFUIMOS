@@ -1,6 +1,6 @@
 # La Laguna que Fuimos · V3
 
-[Entrar al viaje](https://felipecotero.github.io/UNALAGUNAFUIMOS/v3/) · [Abrir el atlas 2D](https://felipecotero.github.io/UNALAGUNAFUIMOS/v3/?vista=2d)
+[Entrar al viaje](https://felipecotero.github.io/UNALAGUNAFUIMOS/) · [Abrir el atlas 2D](https://felipecotero.github.io/UNALAGUNAFUIMOS/v3/?vista=2d)
 
 ¿Cómo sonaba la Sabana antes de que existiera Bogotá? Este viaje de *La ciudad suena a agua*, parte de la Beca Arquitectura Sonora, reúne el relieve de la cuenca alta del río Bogotá, la memoria oral, dos planos históricos, el crecimiento urbano y tres relatos sonoros.
 
@@ -55,7 +55,7 @@ El vuelo utiliza CesiumJS 1.117, WebGL, Cesium World Terrain o ArcGIS y las imá
 
 La entrada principal conduce a `v3/` y conserva los enlaces a las distintas épocas. La [versión anterior](https://github.com/felipecotero/UNALAGUNAFUIMOS/tree/926c64b) sigue en el historial. Para revisar la interfaz en varios tamaños de pantalla abre [la prueba de pantallas](https://felipecotero.github.io/UNALAGUNAFUIMOS/tests/pantallas.html). Los módulos de `js/` separan la interfaz y el tiempo, el motor de agua, el atlas, el sonido y el renderizado 3D. Los demás HTML históricos de la raíz se conservan como prototipos. El sitio de GitHub Pages omite seis archivos de edición e instalación de `SUBPRODUCTOS` incluidos en `_config.yml`. Los originales siguen disponibles en el repositorio.
 
-Para regenerar el respaldo comprimido después de modificar el modelo de elevación o la imagen WSF y luego verificar la cuenca, las fechas y los recursos, usa Python 3 y Node.js 20 o superior.
+La versión 3.0.1 lee primero las dos grillas comprimidas de `data/local.js`. Si esa copia falla, solicita los originales y reintenta una vez sin reutilizar la respuesta guardada. Para regenerar el paquete comprimido después de modificar el modelo de elevación o la imagen WSF y luego verificar la cuenca, las fechas y los recursos, usa Python 3 y Node.js 20 o superior.
 
 ```sh
 python3 scripts/datos-locales.py

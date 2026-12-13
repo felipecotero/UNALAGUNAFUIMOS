@@ -1,56 +1,45 @@
-// Por HTTP se leen los originales. El respaldo se pide solo por file: o si falla
-// una grilla. Se regenera con python3 scripts/datos-locales.py al cambiar los datos.
+// Una sola copia comprimida contiene ambas grillas y evita depender de la
+// decodificación PNG. Los originales siguen siendo un respaldo independiente.
+// Regenerar con python3 scripts/datos-locales.py al cambiar los datos.
 const LagunaFiles = (() => {
     'use strict';
 
     const N = 400 * 420;
-    let backup;
-
     async function unpack(key) {
-        if (!backup) {
-            backup = new Promise((resolve, reject) => {
-                if (typeof LagunaArchive !== 'undefined') return resolve(LagunaArchive);
-                const script = document.createElement('script');
-                script.src = 'data/local.js';
-                const timer = setTimeout(() => {
-                    script.remove();
-                    reject(new Error('Se agotó el tiempo de espera del respaldo local.'));
-                }, 10000);
-                script.onload = () => {
-                    clearTimeout(timer);
-                    script.remove();
-                    if (typeof LagunaArchive === 'undefined') reject(new Error('Respaldo local incompleto.'));
-                    else resolve(LagunaArchive);
-                };
-                script.onerror = () => {
-                    clearTimeout(timer);
-                    script.remove();
-                    reject(new Error('No se pudo abrir data/local.js.'));
-                };
-                document.head.append(script);
-            }).catch(error => { backup = null; throw error; });
-        }
-        const packed = (await backup)[key];
+        const packed = LagunaArchive[key];
         const bytes = Uint8Array.from(atob(packed), c => c.charCodeAt(0));
         const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
         return new Uint8Array(await new Response(stream).arrayBuffer());
     }
 
     async function read(url, decode, restore) {
-        if (location.protocol !== 'file:') {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 6000);
+        if (typeof LagunaArchive !== 'undefined' && typeof DecompressionStream === 'function') {
             try {
-                const remote = await fetch(url, { signal: controller.signal });
-                if (!remote.ok) throw new Error('HTTP ' + remote.status);
-                return await decode(await remote.arrayBuffer());
+                return await restore();
             } catch (error) {
-                console.warn('Se usará la copia local de ' + url, error);
+                console.warn('Se leerá el original de ' + url, error);
+            }
+        }
+        if (location.protocol === 'file:') throw new Error('Falta el respaldo local o su descompresor.');
+        // Un enlace que volvió vacío no debe impedir que se lea el archivo
+        // original tras una actualización de GitHub Pages.
+        let failure;
+        for (const cache of ['default','reload']) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 5000);
+            try {
+                const remote = await fetch(url + '?v=3.0.1', {cache,signal:controller.signal});
+                if (!remote.ok) throw new Error('HTTP ' + remote.status);
+                const bytes = await remote.arrayBuffer();
+                if (!bytes.byteLength) throw new Error('La respuesta está vacía.');
+                return await decode(bytes);
+            } catch (error) {
+                failure = error;
             } finally {
                 clearTimeout(timer);
             }
         }
-        return restore();
+        throw failure;
     }
 
     function checkHeights(grid) {

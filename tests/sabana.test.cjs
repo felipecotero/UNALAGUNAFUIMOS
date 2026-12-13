@@ -266,3 +266,30 @@ test('un plano que termina de cargar tarde no desplaza la época elegida en 3D',
     assert.deepEqual(shown().map(l=>l.provider.plan),[true]);
     assert.equal(viewer.scene.globe.material.uniforms.u_planRect.x,PLANS[1816].rect[0]);
 });
+
+test('por HTTPS se puede entrar sin volver a descargar las dos grillas', async () => {
+    const html = read('v3/index.html');
+    const files = Array.from(html.matchAll(/<script defer src="([^"?]+)/g),m => m[1]);
+    assert.ok(files.includes('data/local.js'));
+    assert.ok(files.indexOf('data/local.js') < files.indexOf('js/archivos.js'));
+    const scope = vm.createContext({location:{protocol:'https:'},Int16Array,Uint8Array,Blob,Response,
+        DecompressionStream,atob,fetch:()=>assert.fail('Solicitud de red innecesaria')});
+    const loaders = vm.runInContext(read('data/local.js') + '\n' + read('js/archivos.js') + '\nLagunaFiles',scope);
+    const [heights,wsf] = await Promise.all([loaders.elevation(),loaders.urban()]);
+    assert.deepEqual(heights,dem);
+    assert.equal(wsf.length,4200000);
+});
+
+test('una respuesta vacía obliga a reintentar el original sin caché', async () => {
+    const requested = [];
+    const scope = vm.createContext({
+        location:{protocol:'https:'},Int16Array,AbortController,setTimeout,clearTimeout,
+        async fetch(url,opts) {
+            requested.push(opts.cache);
+            return new Response(requested.length === 1 ? new Uint8Array(0) : raw);
+        }
+    });
+    const loaders = vm.runInContext(read('js/archivos.js')+'\nLagunaFiles',scope);
+    assert.deepEqual(await loaders.elevation(),dem);
+    assert.deepEqual(requested,['default','reload']);
+});
